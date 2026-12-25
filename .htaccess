@@ -1,0 +1,7 @@
+Options -Indexes
+<FilesMatch "^(README\.md|\.gitignore)$">
+  Require all denied
+</FilesMatch>
+RewriteEngine On
+RewriteRule ^(solar-service-job-management|solar-repair-quotation|solar-inventory-accounting)(/|$) - [F,L]
+RewriteRule ^web-app/README\.md$ - [F,L]
