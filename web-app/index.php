@@ -27,7 +27,84 @@ if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['setup'])){
 }
 if(isset($_POST['login'])){try{$q=db()->prepare('SELECT * FROM users WHERE email=?');$q->execute([strtolower(trim($_POST['email']))]);$u=$q->fetch();if($u&&password_verify($_POST['password'],$u['password'])){session_regenerate_id(true);$_SESSION['uid']=$u['id'];$_SESSION['name']=$u['name'];$_SESSION['role']=$u['role'];go();}$notice='Email ya password durust nahi.';}catch(Throwable $e){$notice=$e->getMessage();}}
 if(!cfg()): ?>
-<!doctype html><html lang="ur"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mehran Manager Setup</title><style>body{font:16px Arial;background:#0c1830;color:#fff;margin:0;padding:22px}.panel{max-width:520px;margin:30px auto;background:#172947;padding:24px;border-radius:18px}input,button{box-sizing:border-box;width:100%;padding:13px;margin:7px 0;border-radius:9px;border:1px solid #486080}button{background:#f4ae35;border:0;font-weight:bold}small{color:#c6d2e3}</style><div class="panel"><h2>Mehran Solar Service Manager</h2><p>First-time secure setup — apni Hostinger MySQL database details enter karein.</p><?=h($notice)?><form method="post"><h3>Database</h3><input name="host" placeholder="Database host (e.g. localhost)" required><input name="dbname" placeholder="Database name" required><input name="dbuser" placeholder="Database username" required><input type="password" name="dbpass" placeholder="Database password" required><h3>Owner account</h3><input name="owner" placeholder="Owner full name" required><input type="email" name="email" placeholder="Owner email" required><input type="password" name="password" minlength="10" placeholder="Strong password (10+ characters)" required><button name="setup" value="1">Install & Create Owner Account</button></form><small>Database credentials server par protected storage mein save honge. Existing WordPress site is app se alag hai.</small></div></html><?php exit; endif;
+<!doctype html><html lang="ur"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mehran Manager Setup</title><style>
+:root{--navy:#0b1730;--navy2:#122442;--panel:#172b4b;--panel2:#1c3558;--line:#2d4567;--gold:#f5b83d;--gold2:#ffd477;--txt:#f6f8fc;--muted:#aebed3;--green:#50c5a1;--shadow:0 12px 32px rgba(0,0,0,.18)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 85% -15%,#1c3a61 0,transparent 38%),var(--navy);color:var(--txt);font:15px/1.55 Inter,system-ui,-apple-system,Segoe UI,Arial}
+a{color:inherit;text-decoration:none}
+.top{min-height:76px;padding:13px clamp(16px,3vw,34px);background:rgba(11,23,48,.94);backdrop-filter:blur(14px);display:flex;justify-content:space-between;align-items:center;gap:18px;position:sticky;top:0;z-index:10;border-bottom:1px solid rgba(174,190,211,.15);box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.brand{font-weight:850;letter-spacing:.045em;font-size:17px;line-height:1.25}
+.brand span{color:var(--gold)}
+.brand small{display:block;font-size:11px;letter-spacing:.015em;font-weight:500;margin-top:5px;color:var(--muted)}
+.top>div:last-child{font-size:13px;color:var(--muted);white-space:nowrap}
+.top .tag{display:inline-flex;margin-left:8px;color:var(--gold2);font-weight:700}
+.layout{display:flex;min-height:calc(100vh - 76px)}
+nav{width:232px;flex:0 0 232px;padding:22px 14px;background:rgba(14,29,53,.86);border-right:1px solid rgba(174,190,211,.12)}
+nav:before{content:"WORKSPACE";display:block;padding:0 12px 12px;color:#7187a4;font-size:10px;font-weight:800;letter-spacing:.16em}
+nav a{display:flex;align-items:center;min-height:44px;padding:10px 13px;border-radius:11px;color:var(--muted);margin:4px 0;font-weight:600;transition:.2s ease;border:1px solid transparent}
+nav a:before{content:"";width:7px;height:7px;border-radius:3px;background:#617894;margin-right:12px;flex:0 0 auto}
+nav a.active,nav a:hover{background:linear-gradient(110deg,rgba(245,184,61,.17),rgba(245,184,61,.06));color:#fff;border-color:rgba(245,184,61,.2);transform:translateX(2px)}
+nav a.active:before{background:var(--gold);box-shadow:0 0 12px rgba(245,184,61,.7)}
+.main{padding:clamp(18px,3vw,34px);flex:1;min-width:0;max-width:1600px;margin:0 auto;width:100%}
+h1{font-size:clamp(23px,2.2vw,31px);letter-spacing:-.035em;margin:0 0 22px;font-weight:780}
+h2{font-size:17px;margin:0 0 16px;letter-spacing:-.01em}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.card,.box{background:linear-gradient(145deg,rgba(28,53,88,.97),rgba(20,40,69,.97));border:1px solid rgba(151,177,211,.16);border-radius:16px;padding:17px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card{position:relative;overflow:hidden;min-height:112px;transition:transform .2s,border-color .2s}
+.card:after{content:"";position:absolute;width:100px;height:100px;border-radius:50%;right:-48px;top:-48px;background:rgba(245,184,61,.07)}
+.card:hover{transform:translateY(-3px);border-color:rgba(245,184,61,.4)}
+.card .muted{font-size:13px;font-weight:600;letter-spacing:.015em}
+.num{font-size:clamp(22px,2vw,29px);font-weight:820;letter-spacing:-.04em;color:var(--gold);margin-top:5px;line-height:1.2;overflow-wrap:anywhere}
+.muted,small{color:var(--muted)}
+.btn,button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#17243a;padding:10px 15px;border:0;border-radius:10px;font-weight:750;cursor:pointer;box-shadow:0 5px 14px rgba(245,184,61,.12);transition:transform .18s,filter .18s}
+.btn:hover,button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+input,select,textarea{width:100%;min-width:0;padding:12px 13px;border-radius:10px;border:1px solid #3a5375;background:#0e1d35;color:#fff;margin:5px 0;font:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,184,61,.12)}
+input::placeholder,textarea::placeholder{color:#8498b3}
+textarea{min-height:82px;resize:vertical}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:12px 13px;border-bottom:1px solid rgba(174,190,211,.13);vertical-align:top}
+th{color:#c8d5e7;font-size:11px;text-transform:uppercase;letter-spacing:.08em;background:rgba(9,22,42,.35)}
+td{color:#e7edf6;font-size:13px}
+tr:hover td{background:rgba(255,255,255,.025)}
+.tablewrap{overflow:auto;border-radius:12px}
+.tag{color:var(--gold2)}
+.notice{padding:12px 15px;background:rgba(80,197,161,.13);border:1px solid rgba(80,197,161,.3);color:#b8f0df;border-radius:11px;margin-bottom:16px}
+.box{padding:20px}
+.box>h2{display:flex;align-items:center;gap:9px}
+.box>h2:before{content:"";height:18px;width:3px;border-radius:3px;background:var(--gold)}
+@media(min-width:1200px){.main{padding:34px 40px}.cards{gap:17px}.card{padding:20px;min-height:124px}}
+@media(max-width:1050px){nav{width:200px;flex-basis:200px}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){
+ .top{min-height:66px;padding:11px 14px;align-items:center;gap:8px}
+ .brand{font-size:14px;max-width:52%}
+ .brand small{font-size:9px}
+ .top>div:last-child{font-size:11px;white-space:normal;text-align:right;max-width:46%}
+ .top .tag{margin-left:3px}
+ .layout{display:flex;flex-direction:column;min-height:calc(100vh - 66px)}
+ nav{width:100%;flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 12px;border-right:0;border-bottom:1px solid rgba(174,190,211,.12);background:#10213d}
+ nav:before{display:none}
+ nav a{justify-content:center;text-align:center;min-height:39px;padding:8px 5px;margin:0;border-radius:9px;font-size:12px;white-space:normal;line-height:1.2}
+ nav a:before{display:none}
+ nav a.active,nav a:hover{transform:none}
+ .main{padding:18px 13px 28px}
+ h1{font-size:23px;margin-bottom:16px}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:17px}
+ .card{min-height:88px;padding:13px;border-radius:13px;margin-bottom:0}
+ .card .muted{font-size:12px}
+ .num{font-size:22px;margin-top:4px}
+ .box{padding:15px;border-radius:13px;margin-bottom:13px}
+ .box h2{font-size:16px;margin-bottom:12px}
+ .formgrid{grid-template-columns:1fr;gap:5px}
+ input,select,textarea{font-size:14px;padding:11px}
+ .btn,button{font-size:13px;padding:10px 12px}
+ .box>.btn{margin:3px 3px 3px 0}
+}
+@media(max-width:360px){nav a{font-size:11px}.main{padding-left:10px;padding-right:10px}.card{padding:11px}.num{font-size:20px}}
+
+</style><div class="panel"><h2>Mehran Solar Service Manager</h2><p>First-time secure setup — apni Hostinger MySQL database details enter karein.</p><?=h($notice)?><form method="post"><h3>Database</h3><input name="host" placeholder="Database host (e.g. localhost)" required><input name="dbname" placeholder="Database name" required><input name="dbuser" placeholder="Database username" required><input type="password" name="dbpass" placeholder="Database password" required><h3>Owner account</h3><input name="owner" placeholder="Owner full name" required><input type="email" name="email" placeholder="Owner email" required><input type="password" name="password" minlength="10" placeholder="Strong password (10+ characters)" required><button name="setup" value="1">Install & Create Owner Account</button></form><small>Database credentials server par protected storage mein save honge. Existing WordPress site is app se alag hai.</small></div></html><?php exit; endif;
 try{initdb();}catch(Throwable $e){die('Database connection error. Check setup details.');}
 if(empty($_SESSION['uid'])): ?>
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mehran Manager Login</title><style>body{font:16px Arial;background:#0c1830;color:#fff;margin:0;padding:22px}.panel{max-width:440px;margin:60px auto;background:#172947;padding:24px;border-radius:18px}input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:9px;border:1px solid #486080}button{background:#f4ae35;border:0;font-weight:bold}</style><div class="panel"><h2>Mehran Solar Service Manager</h2><p>Owner / staff login</p><?=h($notice)?><form method="post"><input type="email" name="email" placeholder="Email address" required><input type="password" name="password" placeholder="Password" required><button name="login" value="1">Login</button></form></div></html><?php exit; endif;
