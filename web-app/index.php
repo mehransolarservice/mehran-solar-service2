@@ -15,7 +15,7 @@ ob_start(static function(string $html):string{
     $role=$_SESSION['role']??'';
     $html=str_replace('<a class="tag" href="?logout=1">Logout</a>','<form method="post" style="display:inline"><button name="logout" value="1">Logout</button></form>',$html);
     if($role==='technician'){
-        $html=preg_replace('~<a[^>]*href="\?tab=(?:bookings|customers|inventory|accounts|team)"[^>]*>.*?</a>~s','',$html);
+        $html=preg_replace('~<a[^>]*href="\?tab=(?:bookings|customers|inventory|accounts|team|shared)"[^>]*>.*?</a>~s','',$html);
         $html=preg_replace('~<div class="box"><h2>New Job Card</h2>.*?</form></div>~s','',$html);
         $html=preg_replace('~<option(?![^>]*\bselected)(?:\s+[^>]*)?>(?:Received|Quotation Pending|Approved|Delivered|Cancelled)</option>~','',$html);
     }elseif($role!=='owner'){
