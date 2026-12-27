@@ -157,4 +157,72 @@ expect($posted === 2, 'cash receipt has a posted journal entry with two balanced
 $payment = (int)$pdo->query("SELECT COUNT(*) FROM payments WHERE memo='HTTP test receipt' AND amount=1250")->fetchColumn();
 expect($payment === 1, 'cash receipt is recorded once in the payments table');
 
+
+$parties = requestPage($base . '/accounting-parties.php', $cookie);
+expect($parties['status'] === 200 && str_contains($parties['body'], 'Customer & Supplier Ledgers'), 'owner can open customer and supplier ledgers');
+
+$supplier = requestPage($base . '/accounting-parties.php', $cookie, [
+    '_csrf'=>csrf($parties['body']),'supplier_add'=>'1','supplier_name'=>'HTTP Test Supplier',
+    'phone'=>'03000000001','email'=>'supplier@example.test','address'=>'Hyderabad','notes'=>'CI acceptance test'
+]);
+expect($supplier['status'] === 200 && str_contains($supplier['body'], 'Supplier record saved.'), 'owner can create a supplier');
+$supplierId = (int)$pdo->query("SELECT id FROM suppliers WHERE name='HTTP Test Supplier' ORDER BY id DESC LIMIT 1")->fetchColumn();
+expect($supplierId > 0, 'supplier record persisted in MySQL');
+
+$invoiceDate = date('Y-m-d');
+$invoice = requestPage($base . '/accounting-parties.php', $cookie, [
+    '_csrf'=>csrf($supplier['body']),'invoice_add'=>'1','customer_id'=>(string)$customerId,
+    'invoice_date'=>$invoiceDate,'due_date'=>'','description'=>'HTTP test customer invoice',
+    'amount'=>'3500','income_account'=>'4000'
+]);
+expect($invoice['status'] === 200 && str_contains($invoice['body'], 'posted to Accounts Receivable'), 'owner can create and post a customer invoice');
+$invoiceId = (int)$pdo->query("SELECT id FROM sales_invoices WHERE customer_id={$customerId} AND description='HTTP test customer invoice' ORDER BY id DESC LIMIT 1")->fetchColumn();
+expect($invoiceId > 0, 'customer invoice persisted in MySQL');
+
+$bill = requestPage($base . '/accounting-parties.php', $cookie, [
+    '_csrf'=>csrf($invoice['body']),'supplier_bill_add'=>'1','supplier_id'=>(string)$supplierId,
+    'bill_no'=>'CI-SUP-001','bill_date'=>$invoiceDate,'due_date'=>'',
+    'description'=>'HTTP test supplier purchase','amount'=>'1800','part_id'=>'0','quantity'=>'1'
+]);
+expect($bill['status'] === 200 && str_contains($bill['body'], 'Supplier bill CI-SUP-001 posted'), 'owner can post a supplier bill');
+$billId = (int)$pdo->query("SELECT id FROM supplier_bills WHERE supplier_id={$supplierId} AND bill_no='CI-SUP-001'")->fetchColumn();
+expect($billId > 0, 'supplier bill persisted in MySQL');
+
+$receipt = requestPage($base . '/accounting-parties.php', $cookie, [
+    '_csrf'=>csrf($bill['body']),'party_payment'=>'1','party_type'=>'customer',
+    'party_id'=>'c:'.$customerId,'amount'=>'1000','method'=>'Cash',
+    'paid_on'=>$invoiceDate,'memo'=>'HTTP test customer receipt'
+]);
+expect($receipt['status'] === 200 && str_contains($receipt['body'], 'Party payment saved and posted.'), 'customer receipt is posted to the party ledger');
+$receiptId = (int)$pdo->query("SELECT id FROM payments WHERE customer_id={$customerId} AND memo='HTTP test customer receipt' ORDER BY id DESC LIMIT 1")->fetchColumn();
+expect($receiptId > 0, 'customer receipt persisted in MySQL');
+
+$customerAllocation = requestPage($base . '/accounting-parties.php', $cookie, [
+    '_csrf'=>csrf($receipt['body']),'allocate_payment'=>'1','payment_id'=>(string)$receiptId,
+    'target_type'=>'invoice','target_id'=>(string)$invoiceId,'allocation_amount'=>'1000'
+]);
+expect($customerAllocation['status'] === 200 && str_contains($customerAllocation['body'], 'Payment allocation saved'), 'customer receipt can be allocated to its invoice');
+$customerAllocated = (int)$pdo->query("SELECT COUNT(*) FROM payment_allocations WHERE payment_id={$receiptId} AND invoice_id={$invoiceId} AND allocated_amount=1000")->fetchColumn();
+expect($customerAllocated === 1, 'customer invoice allocation persisted');
+
+$supplierPayment = requestPage($base . '/accounting-parties.php', $cookie, [
+    '_csrf'=>csrf($customerAllocation['body']),'party_payment'=>'1','party_type'=>'supplier',
+    'party_id'=>'s:'.$supplierId,'amount'=>'500','method'=>'Cash',
+    'paid_on'=>$invoiceDate,'memo'=>'HTTP test supplier payment'
+]);
+expect($supplierPayment['status'] === 200 && str_contains($supplierPayment['body'], 'Party payment saved and posted.'), 'supplier payment is posted to the party ledger');
+$supplierPaymentId = (int)$pdo->query("SELECT id FROM payments WHERE supplier_id={$supplierId} AND memo='HTTP test supplier payment' ORDER BY id DESC LIMIT 1")->fetchColumn();
+expect($supplierPaymentId > 0, 'supplier payment persisted in MySQL');
+
+$supplierAllocation = requestPage($base . '/accounting-parties.php', $cookie, [
+    '_csrf'=>csrf($supplierPayment['body']),'allocate_payment'=>'1','payment_id'=>(string)$supplierPaymentId,
+    'target_type'=>'supplier_bill','target_id'=>(string)$billId,'allocation_amount'=>'500'
+]);
+expect($supplierAllocation['status'] === 200 && str_contains($supplierAllocation['body'], 'Payment allocation saved'), 'supplier payment can be allocated to its bill');
+$supplierAllocated = (int)$pdo->query("SELECT COUNT(*) FROM payment_allocations WHERE payment_id={$supplierPaymentId} AND supplier_bill_id={$billId} AND allocated_amount=500")->fetchColumn();
+expect($supplierAllocated === 1, 'supplier bill allocation persisted');
+
+$allocationEntries = (int)$pdo->query("SELECT COUNT(*) FROM journal_entries WHERE status='posted' AND source_type='payment_allocation'")->fetchColumn();
+expect($allocationEntries === 2, 'customer and supplier allocations each post a balanced journal event');
+
 echo "\nAll manager HTTP acceptance checks passed.\n";
