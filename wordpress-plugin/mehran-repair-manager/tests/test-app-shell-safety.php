@@ -25,6 +25,8 @@ $checks = [
     'module navigation checks each module capability' =>
         strpos($source, '!self::can($item[2])') !== false
         && strpos($source, '!current_user_can($link[2]) && !current_user_can(\'manage_options\')') !== false,
+    'Solar Calculator navigation uses the live plugin capability' =>
+        strpos($source, "['mehran-solar-calculator', 'Solar Quotes', 'msc_manage_calculator']") !== false,
     'finance figures are gated by the dedicated payment permission' =>
         strpos($source, "function_exists('mrm_can_manage_payments') && mrm_can_manage_payments()") !== false,
     'database table names use the active WordPress prefix' =>
