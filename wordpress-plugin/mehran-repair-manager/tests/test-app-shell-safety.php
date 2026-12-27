@@ -19,6 +19,8 @@ $checks = [
         strpos($source, "mrm_repair_manager_shortcode()") !== false,
     'technician frontend access remains blocked pending scope fix' =>
         strpos($source, 'Technician access will be enabled after assignment-level access controls are verified.') !== false,
+    'module navigation does not inherit blanket Repair Manager access' =>
+        strpos($source, "return current_user_can('manage_options') || current_user_can(\$capability);") !== false,
     'database table names use the active WordPress prefix' =>
         strpos($source, '$wpdb->prefix') !== false,
     'no table creation or migration is performed by the shell' =>
