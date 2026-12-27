@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mehran Solar Service Manager — Design Preview</title>
+<style>
+:root{--navy:#102b50;--blue:#1d5f9f;--pale:#eef5fc;--gold:#e8b844;--ink:#1b2b40;--muted:#718096;--line:#e4ebf3;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{background:var(--navy);color:white;padding:17px max(18px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.1px}.logo{width:42px;height:42px;border-radius:13px;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-weight:900}
+.top small{display:block;color:#c6d6e8;font-weight:500}.lang{border:1px solid #7890aa;color:#fff;background:transparent;border-radius:10px;padding:9px 12px}
+.wrap{max-width:1120px;margin:28px auto;padding:0 18px 100px}.rolebar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}.rolebar button{border:1px solid #d8e3ef;background:#fff;color:var(--navy);padding:10px 17px;border-radius:12px;font-weight:700}.rolebar button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+h1{font-size:clamp(25px,4vw,34px);line-height:1.15;margin:0 0 7px;color:var(--navy)}.sub{color:var(--muted);margin:0 0 22px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 8px 28px #17385a0a;margin-bottom:18px}
+.hero{background:linear-gradient(120deg,#102b50,#1e609c);color:#fff;border:0;display:flex;align-items:center;justify-content:space-between;gap:18px}.hero h2{font-size:24px;margin:0 0 5px}.hero p{margin:0;color:#d6e5f4}.primary{background:var(--gold);color:#142e4c;border:0;border-radius:12px;padding:13px 18px;font-weight:800;white-space:nowrap}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}.secondary{background:#fff;color:var(--navy);border:1px solid #dce6f0;border-radius:11px;padding:10px 14px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.stat{background:#f7faff;border:1px solid var(--line);border-radius:15px;padding:16px}.stat strong{display:block;font-size:25px;color:var(--navy)}.stat span{color:var(--muted);font-size:13px}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.sectionhead h3{margin:0;color:var(--navy);font-size:18px}.pill{font-size:12px;padding:5px 9px;border-radius:99px;background:#e9f3ff;color:#1c5b94;font-weight:700}
+.job{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line)}.job:first-of-type{border-top:0}.job b{display:block}.job small{color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.tile{padding:17px;border:1px solid var(--line);border-radius:15px;background:#fff;font-weight:750;color:var(--navy);min-height:86px}.tile em{display:block;font-style:normal;font-size:12px;color:var(--muted);font-weight:500;margin-top:4px}
+.bottom{display:none}
+.notice{font-size:12px;color:#7b8795;text-align:center;margin:16px 0}
+@media(max-width:720px){.top{padding:13px 16px}.wrap{margin:19px auto;padding:0 13px 95px}.panel{padding:17px;border-radius:17px}.hero{align-items:flex-start;flex-direction:column}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);justify-content:space-around;padding:10px 5px calc(10px + env(safe-area-inset-bottom));z-index:5}.bottom a{font-size:11px;text-decoration:none;color:var(--muted);font-weight:700;text-align:center}.bottom a:first-child{color:var(--blue)}}
+@media(min-width:1100px){.wrap{margin-top:36px}.panel{padding:25px}.hero{padding:30px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style></head>
+<body>
+<header class="top"><div class="brand"><div class="logo">MSS</div><div>Mehran Solar Service<small>Service & Repair Manager</small></div></div><button class="lang" id="lang">اردو / English</button></header>
+<main class="wrap">
+<nav class="rolebar" aria-label="Preview role"><button class="active" data-role="customer">Customer</button><button data-role="technician">Technician</button><button data-role="admin">Admin</button></nav>
+<section id="screen"></section>
+<p class="notice">Design preview only — role buttons are for visual review, not real authentication or access control.</p>
+</main>
+<nav class="bottom"><a href="#">⌂<br>Home</a><a href="#">▣<br>Jobs</a><a href="#">＋<br>Book</a><a href="#">☻<br>Profile</a></nav>
+<script>
+const screen=document.getElementById('screen');
+const views={
+customer:`<h1>Welcome to Mehran Solar Service</h1><p class="sub">Book a repair and keep track of your service jobs.</p><section class="panel hero"><div><h2>Need inverter repair?</h2><p>Book a service request in a few simple steps.</p><div class="actions"><button class="primary">Book a repair</button><button class="secondary">WhatsApp us</button><button class="secondary">Call now</button></div></div></section><section class="panel"><div class="sectionhead"><h3>My Jobs</h3><span class="pill">Recent activity</span></div><div class="job"><div><b>No active jobs yet</b><small>Your repair updates will appear here.</small></div><span class="pill">Ready</span></div></section>`,
+technician:`<h1>Technician Workspace</h1><p class="sub">Your assigned repair work and job progress.</p><section class="panel"><div class="sectionhead"><h3>Assigned Jobs</h3><span class="pill">Today</span></div><div class="job"><div><b>Assigned jobs will appear here</b><small>Open a job to view fault details, diagnosis and parts used.</small></div><span class="pill">Queue</span></div></section><section class="grid"><div class="stat"><strong>0</strong><span>Assigned</span></div><div class="stat"><strong>0</strong><span>In progress</span></div><div class="stat"><strong>0</strong><span>Completed</span></div></section>`,
+admin:`<h1>Admin Dashboard</h1><p class="sub">Business overview and daily operations.</p><section class="grid"><div class="stat"><strong>0</strong><span>Total bookings</span></div><div class="stat"><strong>0</strong><span>Active repairs</span></div><div class="stat"><strong>0</strong><span>Low-stock items</span></div></section><section class="panel" style="margin-top:18px"><div class="sectionhead"><h3>Management</h3><span class="pill">Admin</span></div><div class="tiles"><div class="tile">Overview<em>Business summary</em></div><div class="tile">Bookings<em>Service requests</em></div><div class="tile">Stock<em>Parts & movements</em></div><div class="tile">Suppliers<em>Supplier records</em></div><div class="tile">Team<em>Staff & technicians</em></div><div class="tile">Brands<em>Supported equipment</em></div><div class="tile">Settings<em>Business setup</em></div></div></section>`
+};
+function show(role){screen.innerHTML=views[role];document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('active',b.dataset.role===role))}
+document.querySelectorAll('[data-role]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.role)));
+document.getElementById('lang').addEventListener('click',e=>{e.currentTarget.textContent=e.currentTarget.textContent.includes('اردو')?'English / اردو':'اردو / English'});
+show('customer');
+</script></body></html>
