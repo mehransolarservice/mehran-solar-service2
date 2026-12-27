@@ -1,79 +1,140 @@
--- Mehran Solar Service Manager: customer/supplier sub-ledgers and purchasing
--- Prerequisites: migrations 001_operational_foundation.sql and 002_double_entry_accounting.sql
--- Apply only to a BACKUP / TEST database first. This file is NOT auto-executed.
--- App posting contract: one DB transaction per purchase/payment/allocation; lock source
--- rows; enforce allocation totals <= payment amount and purchase amount; post balanced
--- journal entries; create exactly one stock movement per received purchase item.
-ALTER TABLE payments
-  ADD COLUMN supplier_id INT NULL AFTER customer_id,
-  ADD COLUMN journal_entry_id BIGINT NULL,
-  ADD INDEX idx_payments_supplier (supplier_id),
-  ADD UNIQUE KEY uq_payment_journal_entry (journal_entry_id),
-  ADD CONSTRAINT fk_payments_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers(id),
-  ADD CONSTRAINT fk_payments_journal_entry FOREIGN KEY (journal_entry_id) REFERENCES journal_entries(id);
+-- Migration 003: customer invoices, supplier bills and party-linked payment allocations.
+-- Apply only to a BACKUP / TEST COPY after migrations 001 and 002.
+-- This file is not executed automatically and has NOT been applied to Hostinger.
+-- The current PHP workspace may already have created these tables without party
+-- dimensions. Use metadata checks so the migration also works when Migration 002
+-- created the dimensions on a clean test database.
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD COLUMN customer_id INT NULL',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='journal_lines' AND column_name='customer_id');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD COLUMN supplier_id INT NULL',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='journal_lines' AND column_name='supplier_id');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE payments ADD COLUMN supplier_id INT NULL',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='payments' AND column_name='supplier_id');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-ALTER TABLE payment_allocations
-  ADD COLUMN allocation_type ENUM('customer_receipt','supplier_payment') NOT NULL DEFAULT 'customer_receipt',
-  ADD COLUMN customer_id INT NULL,
-  ADD COLUMN supplier_id INT NULL,
-  ADD COLUMN purchase_id BIGINT NULL,
-  ADD INDEX idx_payment_alloc_customer (customer_id),
-  ADD INDEX idx_payment_alloc_supplier (supplier_id),
-  ADD INDEX idx_payment_alloc_purchase (purchase_id),
-  ADD CONSTRAINT fk_payment_alloc_customer FOREIGN KEY (customer_id) REFERENCES customers(id),
-  ADD CONSTRAINT fk_payment_alloc_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers(id);
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD INDEX idx_journal_line_customer_account (customer_id, account_id)',
+ 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='journal_lines' AND index_name='idx_journal_line_customer_account');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD INDEX idx_journal_line_supplier_account (supplier_id, account_id)',
+ 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='journal_lines' AND index_name='idx_journal_line_supplier_account');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE payments ADD INDEX idx_payments_supplier_date (supplier_id, paid_on)',
+ 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='payments' AND index_name='idx_payments_supplier_date');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-CREATE TABLE IF NOT EXISTS supplier_purchases (
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD CONSTRAINT fk_journal_line_customer_party FOREIGN KEY (customer_id) REFERENCES customers(id)',
+ 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='journal_lines' AND constraint_name='fk_journal_line_customer_party');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD CONSTRAINT fk_journal_line_supplier_party FOREIGN KEY (supplier_id) REFERENCES suppliers(id)',
+ 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='journal_lines' AND constraint_name='fk_journal_line_supplier_party');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE payments ADD CONSTRAINT fk_payments_supplier_party FOREIGN KEY (supplier_id) REFERENCES suppliers(id)',
+ 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='payments' AND constraint_name='fk_payments_supplier_party');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+CREATE TABLE IF NOT EXISTS sales_invoices (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  purchase_no VARCHAR(40) NOT NULL UNIQUE,
-  supplier_id INT NOT NULL,
-  supplier_invoice_no VARCHAR(100) NULL,
-  purchase_date DATE NOT NULL,
-  notes VARCHAR(500) NULL,
+  invoice_no VARCHAR(40) NOT NULL UNIQUE,
+  customer_id INT NOT NULL,
+  job_id INT NULL,
+  quotation_id INT NULL,
+  invoice_date DATE NOT NULL,
+  due_date DATE NULL,
+  description VARCHAR(500) NOT NULL,
   subtotal DECIMAL(14,2) NOT NULL DEFAULT 0,
-  status ENUM('draft','received','void') NOT NULL DEFAULT 'draft',
+  total DECIMAL(14,2) NOT NULL DEFAULT 0,
+  status ENUM('posted','void') NOT NULL DEFAULT 'posted',
   journal_entry_id BIGINT NULL,
   created_by INT NULL,
-  received_by INT NULL,
-  received_at DATETIME NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_supplier_invoice (supplier_id,supplier_invoice_no),
-  UNIQUE KEY uq_purchase_journal (journal_entry_id),
-  INDEX idx_purchase_supplier_date (supplier_id,purchase_date),
-  INDEX idx_purchase_status (status,purchase_date),
-  CONSTRAINT fk_purchase_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers(id),
-  CONSTRAINT fk_purchase_journal FOREIGN KEY (journal_entry_id) REFERENCES journal_entries(id),
-  CONSTRAINT fk_purchase_creator FOREIGN KEY (created_by) REFERENCES users(id),
-  CONSTRAINT fk_purchase_receiver FOREIGN KEY (received_by) REFERENCES users(id)
+  INDEX idx_invoice_customer_date (customer_id, invoice_date),
+  INDEX idx_invoice_job (job_id),
+  INDEX idx_invoice_quote (quotation_id),
+  CONSTRAINT fk_invoice_customer FOREIGN KEY (customer_id) REFERENCES customers(id),
+  CONSTRAINT fk_invoice_job FOREIGN KEY (job_id) REFERENCES jobs(id),
+  CONSTRAINT fk_invoice_quote FOREIGN KEY (quotation_id) REFERENCES quotations(id),
+  CONSTRAINT fk_invoice_journal FOREIGN KEY (journal_entry_id) REFERENCES journal_entries(id),
+  CONSTRAINT fk_invoice_creator FOREIGN KEY (created_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS supplier_purchase_items (
+CREATE TABLE IF NOT EXISTS sales_invoice_items (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  purchase_id BIGINT NOT NULL,
-  part_id INT NOT NULL,
-  quantity DECIMAL(14,3) NOT NULL,
-  unit_cost DECIMAL(14,2) NOT NULL,
-  line_total DECIMAL(14,2) NOT NULL,
+  invoice_id BIGINT NOT NULL,
+  description VARCHAR(500) NOT NULL,
+  quantity DECIMAL(14,3) NOT NULL DEFAULT 1,
+  unit_price DECIMAL(14,2) NOT NULL DEFAULT 0,
+  line_total DECIMAL(14,2) NOT NULL DEFAULT 0,
+  income_account_code VARCHAR(20) NOT NULL DEFAULT '4000',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_purchase_items_purchase (purchase_id),
-  INDEX idx_purchase_items_part (part_id),
-  CONSTRAINT fk_purchase_item_header FOREIGN KEY (purchase_id) REFERENCES supplier_purchases(id),
-  CONSTRAINT fk_purchase_item_part FOREIGN KEY (part_id) REFERENCES parts(id)
+  INDEX idx_invoice_items_invoice (invoice_id),
+  CONSTRAINT fk_invoice_item_invoice FOREIGN KEY (invoice_id) REFERENCES sales_invoices(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE stock_movements
-  ADD COLUMN purchase_item_id BIGINT NULL,
-  ADD UNIQUE KEY uq_stock_purchase_item (purchase_item_id),
-  ADD CONSTRAINT fk_stock_purchase_item FOREIGN KEY (purchase_item_id) REFERENCES supplier_purchase_items(id);
+CREATE TABLE IF NOT EXISTS supplier_bills (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  bill_no VARCHAR(60) NOT NULL,
+  supplier_id INT NOT NULL,
+  bill_date DATE NOT NULL,
+  due_date DATE NULL,
+  description VARCHAR(500) NOT NULL,
+  subtotal DECIMAL(14,2) NOT NULL DEFAULT 0,
+  total DECIMAL(14,2) NOT NULL DEFAULT 0,
+  status ENUM('posted','void') NOT NULL DEFAULT 'posted',
+  journal_entry_id BIGINT NULL,
+  created_by INT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_supplier_bill_no (supplier_id,bill_no),
+  INDEX idx_supplier_bill_date (supplier_id,bill_date),
+  CONSTRAINT fk_supplier_bill_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers(id),
+  CONSTRAINT fk_supplier_bill_journal FOREIGN KEY (journal_entry_id) REFERENCES journal_entries(id),
+  CONSTRAINT fk_supplier_bill_creator FOREIGN KEY (created_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Customer and supplier balances are sub-ledger totals, not duplicate cashbook sums:
--- customer balance = posted A/R debits less credits by customer_id;
--- supplier balance = posted A/P credits less debits by supplier_id.
--- Allocations link receipts/payments to specific jobs, quotations or supplier invoices.
--- Unallocated receipts/payments remain unapplied credits and must be shown separately.
--- Purchases received: Dr Inventory (1300), Cr Accounts Payable (2100), supplier_id on
--- the payable line; stock and stock_movements update in the same transaction.
--- Supplier payment: Dr Accounts Payable (2100), Cr Cash/Bank/Wallet, supplier_id on
--- the payable line; customer receipt: Dr Cash/Bank/Wallet, Cr Accounts Receivable
--- (1200), customer_id on the receivable line. Do not recognize revenue twice.
--- Never auto-convert historical payments or stock balances without reconciliation.
+CREATE TABLE IF NOT EXISTS supplier_bill_items (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  supplier_bill_id BIGINT NOT NULL,
+  part_id INT NULL,
+  description VARCHAR(500) NOT NULL,
+  quantity DECIMAL(14,3) NOT NULL DEFAULT 1,
+  unit_cost DECIMAL(14,2) NOT NULL DEFAULT 0,
+  line_total DECIMAL(14,2) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_supplier_bill_items_bill (supplier_bill_id),
+  CONSTRAINT fk_supplier_bill_item_bill FOREIGN KEY (supplier_bill_id) REFERENCES supplier_bills(id),
+  CONSTRAINT fk_supplier_bill_item_part FOREIGN KEY (part_id) REFERENCES parts(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE payment_allocations
+  ADD COLUMN invoice_id BIGINT NULL,
+  ADD COLUMN supplier_bill_id BIGINT NULL,
+  ADD INDEX idx_payment_alloc_invoice (invoice_id),
+  ADD INDEX idx_payment_alloc_supplier_bill (supplier_bill_id),
+  ADD CONSTRAINT fk_payment_alloc_invoice FOREIGN KEY (invoice_id) REFERENCES sales_invoices(id),
+  ADD CONSTRAINT fk_payment_alloc_supplier_bill FOREIGN KEY (supplier_bill_id) REFERENCES supplier_bills(id);
+
+-- Application requirements:
+-- 1. Post an invoice: Dr Accounts Receivable (1200, customer_id); Cr selected income
+--    account(s). Store source_type='sales_invoice', source_id=invoice id.
+-- 2. Post a supplier bill: Dr Inventory (1300) for stocked parts and/or expense;
+--    Cr Accounts Payable (2100, supplier_id). Increase parts.stock and insert
+--    stock_movements in the SAME transaction for inventory lines.
+-- 3. Customer receipt: Dr cash/bank/wallet; Cr A/R (1200, customer_id).
+--    Supplier payment: Dr A/P (2100, supplier_id); Cr cash/bank/wallet.
+-- 4. Allocation rows link an existing receipt/payment to one or more open invoices
+--    or supplier bills. Never allocate more than the unallocated payment or bill
+--    balance. Do not create a second journal entry when allocating.
+-- 5. Do not post quotations as invoices automatically. Only issue an invoice
+--    after the service/sale has actually been delivered and approved.
+-- 6. Use one DB transaction for each business event; enforce idempotency and
+--    balanced journals. Do not rewrite legacy payments or opening balances.
