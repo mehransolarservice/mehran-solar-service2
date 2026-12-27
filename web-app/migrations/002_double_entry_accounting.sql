@@ -24,6 +24,42 @@ CREATE TABLE IF NOT EXISTS chart_of_accounts (
  INDEX idx_chart_type_active (account_type,is_active),
  CONSTRAINT fk_chart_parent FOREIGN KEY (parent_id) REFERENCES chart_of_accounts(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Bring forward the lightweight accounting tables already created by accounting.php.
+-- These metadata guards make the migration safe for both fresh and existing schemas.
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE accounting_periods ADD COLUMN closed_at DATETIME NULL',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='accounting_periods' AND column_name='closed_at');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE accounting_periods ADD COLUMN closed_by INT NULL',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='accounting_periods' AND column_name='closed_by');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE accounting_periods ADD CONSTRAINT fk_accounting_period_closer FOREIGN KEY (closed_by) REFERENCES users(id)',
+ 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='accounting_periods' AND constraint_name='fk_accounting_period_closer');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE chart_of_accounts ADD COLUMN parent_id INT NULL',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='chart_of_accounts' AND column_name='parent_id');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE chart_of_accounts ADD COLUMN is_control TINYINT(1) NOT NULL DEFAULT 0',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='chart_of_accounts' AND column_name='is_control');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE chart_of_accounts ADD COLUMN is_system TINYINT(1) NOT NULL DEFAULT 0',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='chart_of_accounts' AND column_name='is_system');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE chart_of_accounts ADD INDEX idx_chart_parent (parent_id)',
+ 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='chart_of_accounts' AND index_name='idx_chart_parent');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE chart_of_accounts ADD CONSTRAINT fk_chart_parent FOREIGN KEY (parent_id) REFERENCES chart_of_accounts(id)',
+ 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='chart_of_accounts' AND constraint_name='fk_chart_parent');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
 CREATE TABLE IF NOT EXISTS journal_entries (
  id BIGINT AUTO_INCREMENT PRIMARY KEY, entry_no VARCHAR(40) NOT NULL,
  entry_date DATE NOT NULL, period_id INT NOT NULL, description VARCHAR(500) NOT NULL,
@@ -39,6 +75,19 @@ CREATE TABLE IF NOT EXISTS journal_entries (
  CONSTRAINT fk_journal_poster FOREIGN KEY (posted_by) REFERENCES users(id),
  CONSTRAINT fk_journal_reversal FOREIGN KEY (reverses_entry_id) REFERENCES journal_entries(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_entries ADD COLUMN reverses_entry_id BIGINT NULL',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='journal_entries' AND column_name='reverses_entry_id');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_entries ADD UNIQUE KEY uq_journal_reversal (reverses_entry_id)',
+ 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='journal_entries' AND index_name='uq_journal_reversal');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_entries ADD CONSTRAINT fk_journal_reversal FOREIGN KEY (reverses_entry_id) REFERENCES journal_entries(id)',
+ 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='journal_entries' AND constraint_name='fk_journal_reversal');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
 CREATE TABLE IF NOT EXISTS journal_lines (
  id BIGINT AUTO_INCREMENT PRIMARY KEY, journal_entry_id BIGINT NOT NULL,
  line_no SMALLINT UNSIGNED NOT NULL, account_id INT NOT NULL,
