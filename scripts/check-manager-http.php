@@ -77,7 +77,9 @@ if ($mode === 'setup') {
 expect(is_file($cookie), 'owner session cookie from setup phase exists');
 $owner = requestPage($base . '/', $cookie);
 expect($owner['status'] === 200 && str_contains($owner['body'], 'Dashboard'), 'owner session remains authenticated after migrations');
-$token = csrf($owner['body']);
+$customerPage = requestPage($base . '/?tab=customers', $cookie);
+expect($customerPage['status'] === 200 && str_contains($customerPage['body'], 'Add Customer'), 'owner customer form is reachable');
+$token = csrf($customerPage['body']);
 $bad = requestPage($base . '/', $cookie, ['add'=>'1','type'=>'customer','name'=>'CSRF Attack','phone'=>'000','address'=>'','notes'=>'']);
 expect($bad['status'] === 403, 'POST without CSRF token is rejected');
 
@@ -94,17 +96,21 @@ $pdo = new PDO(
 );
 $customerId = (int)$pdo->query("SELECT id FROM customers WHERE phone='03000000000' ORDER BY id DESC LIMIT 1")->fetchColumn();
 expect($customerId > 0, 'customer record persisted in MySQL');
+$teamPage = requestPage($base . '/?tab=team', $cookie);
+expect($teamPage['status'] === 200 && str_contains($teamPage['body'], 'Team'), 'owner team workspace is reachable');
 
 $team = requestPage($base . '/', $cookie, [
-    '_csrf'=>csrf($addCustomer['body']),'team_add'=>'1','staff_name'=>'CI Technician',
+    '_csrf'=>csrf($teamPage['body']),'team_add'=>'1','staff_name'=>'CI Technician',
     'staff_email'=>'tech@example.test','staff_password'=>'CI-Tech-Password-2026!'
 ]);
 expect($team['status'] === 200 && str_contains($team['body'], 'Technician account create ho gaya.'), 'owner can create a technician account');
 $techId = (int)$pdo->query("SELECT id FROM users WHERE email='tech@example.test' AND role='technician'")->fetchColumn();
 expect($techId > 0, 'technician account persisted with technician role');
+$jobsPage = requestPage($base . '/?tab=jobs', $cookie);
+expect($jobsPage['status'] === 200 && str_contains($jobsPage['body'], 'New Repair Job'), 'owner repair job form is reachable');
 
 $job = requestPage($base . '/', $cookie, [
-    '_csrf'=>csrf($team['body']),'add'=>'1','type'=>'job','customer_id'=>(string)$customerId,
+    '_csrf'=>csrf($jobsPage['body']),'add'=>'1','type'=>'job','customer_id'=>(string)$customerId,
     'equipment'=>'Solar inverter','brand'=>'Inverex','model'=>'CI Model','fault'=>'Not starting',
     'diagnosis'=>'Pending inspection','technician_id'=>(string)$techId,'status'=>'Received','estimate'=>'0'
 ]);
@@ -120,7 +126,7 @@ $login = requestPage($base . '/', $techCookie, [
     'password'=>'CI-Tech-Password-2026!'
 ]);
 expect(in_array($login['status'],[302,303],true), 'technician credentials authenticate');
-$techDash = requestPage($base . '/', $techCookie);
+$techDash = requestPage($base . '/?tab=jobs', $techCookie);
 expect($techDash['status'] === 200 && str_contains($techDash['body'], 'CI Test Customer'), 'technician dashboard displays assigned customer job');
 $forbidden = requestPage($base . '/accounting.php', $techCookie);
 expect($forbidden['status'] === 403, 'technician is denied access to accounting workspace');
