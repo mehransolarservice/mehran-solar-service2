@@ -26,7 +26,7 @@ $ddl=[
 foreach($ddl as $q)$d->exec($q);
 $seed=[
 ['1100','Cash on Hand','asset','debit'],['1110','Bank Account','asset','debit'],['1120','Digital Wallets','asset','debit'],
-['1200','Accounts Receivable','asset','debit'],['1300','Inventory - Parts','asset','debit'],
+['1200','Accounts Receivable','asset','debit'],['1300','Inventory - Parts','asset','debit'],['1400','Supplier Advances','asset','debit'],
 ['2100','Accounts Payable','liability','credit'],['2200','Customer Advances','liability','credit'],
 ['3100','Owner Capital','equity','credit'],['3200','Owner Drawings','equity','debit'],
 ['4000','Service & Repair Income','income','credit'],['4100','Solar Installation Income','income','credit'],['4200','Parts Sales Income','income','credit'],
