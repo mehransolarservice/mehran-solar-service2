@@ -128,8 +128,11 @@ $login = requestPage($base . '/', $techCookie, [
 expect(in_array($login['status'],[302,303],true), 'technician credentials authenticate');
 $techDash = requestPage($base . '/?tab=jobs', $techCookie);
 expect($techDash['status'] === 200 && str_contains($techDash['body'], 'Repair Job Cards'), 'technician session opens the assigned-jobs workspace');
-if (!str_contains($techDash['body'], 'CI Test Customer')) { echo 'TECH_PAGE_PREVIEW=' . substr(preg_replace('/\\s+/', ' ', strip_tags($techDash['body'])), 0, 700) . PHP_EOL; }
-expect(str_contains($techDash['body'], 'CI Test Customer'), 'technician dashboard displays assigned customer job');
+$assignedCount = (int)$pdo->query("SELECT COUNT(*) FROM jobs WHERE technician_id={$techId}")->fetchColumn();
+$jobSerial = (string)$pdo->query("SELECT serial_no FROM jobs WHERE id={$jobId}")->fetchColumn();
+echo 'TECH_DIAG_ASSIGNED_COUNT=' . $assignedCount . ' TECH_DIAG_SERIAL=' . $jobSerial . ' PAGE_HAS_SERIAL=' . (str_contains($techDash['body'], $jobSerial) ? 'yes' : 'no') . PHP_EOL;
+if (!str_contains($techDash['body'], $jobSerial)) { $pos = strpos($techDash['body'], 'Repair Job Cards'); echo 'TECH_PAGE_SECTION=' . substr(preg_replace('/\\s+/', ' ', strip_tags(substr($techDash['body'], $pos ?: 0))), 0, 1200) . PHP_EOL; }
+expect(str_contains($techDash['body'], $jobSerial), 'technician dashboard displays assigned repair job');
 $forbidden = requestPage($base . '/accounting.php', $techCookie);
 expect($forbidden['status'] === 403, 'technician is denied access to accounting workspace');
 $techCsrf = csrf($techDash['body']);
