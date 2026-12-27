@@ -61,7 +61,7 @@ Owner-only actions: staff account administration, sensitive settings, and export
 - Only then request/perform live cutover with rollback plan.
 
 ## Current safety boundary
-The 2026-12-27 audit was read-only. This feature branch contains planning only. No production code, live DB, live config, or customer record has been modified.
+The 2026-12-27 production audit was read-only. The companion API and Manager client changes exist only on `feature/shared-database-api`; the API plugin has not been installed on staging or production. No live DB, live config, or customer record has been modified.
 
 
 ## Verified WordPress plugin discovery (2026-12-27)
@@ -105,7 +105,7 @@ Staff login authenticates against existing WordPress staff users via `wp_authent
 
 The live plugin's customer account table schema was inspected: `wp_mrm_customers` contains username, name, phone, phone_key, address, email and timestamps, but no password/hash column. Existing customer login verifies username + mobile number. This is not sufficient to issue durable app/API credentials safely. Therefore customer API login is intentionally not implemented until a password/verified-email enrollment and recovery design is agreed and tested.
 
-No jobs, customer records, quotations, inventory, payments or finance routes are exposed in milestone 1. These require complete ownership and permission mapping, especially technician job scoping and customer-to-job/quote ownership. The standalone Manager remains on its separate DB until it is refactored into an API client; it must not be pointed directly at the WordPress DB.
+No jobs, customer records, quotations, inventory, payments or finance routes were exposed in milestone 1. These require complete ownership and permission mapping, especially technician job scoping and customer-to-job/quote ownership. The standalone Manager remains on its separate DB until it is refactored into an API client; it must not be pointed directly at the WordPress DB.
 
 A GitHub Actions PHP lint workflow was added. First run failed because the external setup-php action could not be resolved; workflow was changed to use the runner's installed PHP. The subsequent run completed the PHP availability and lint steps successfully. This is syntax validation only, not WordPress runtime/security acceptance.
 
@@ -140,3 +140,14 @@ Added read-only `GET /wp-json/mss/v1/manager/quotes` on the feature branch. It r
 Authorization is limited to Administrator, `manage_repair_jobs`, or `msc_manage_quotes`. The staff token allowlist includes `msc_manage_quotes` so a quote-only authorized staff account can authenticate, while repair-job listing still requires `manage_repair_jobs` / Administrator. The calculator-only role is still explicitly excluded from API staff login.
 
 No quote create/update/approve/reject/PDF-download route has been exposed. Those require mapping the existing calculator plugin's nonce/capability workflow, PDF access controls, and customer ownership. No live data or configuration has been modified.
+
+
+## Implementation milestone 4: manager customer read API
+
+Added read-only `GET /wp-json/mss/v1/manager/customers` on the feature branch. It reads the existing `{wp_prefix}mrm_customers` table, requires the manager-level permission gate, supports pagination (maximum 50) and search by name, phone or email. The response includes only id, name, phone, address, email and timestamps; internal username and normalized phone lookup key are excluded.
+
+The standalone Manager's feature-branch `Website Data` tab now reads repair jobs, quotations and customers through the HTTPS API client. It requires a separate authorized WordPress staff login, stores the bearer token only in the server-side PHP session, and renders these records read-only. Existing local Manager login and local operational tabs remain unchanged and still use the separate Manager database.
+
+The Android Staff tab similarly reads jobs and quotations after WordPress staff login, with the token stored in Android encrypted storage. Neither client has write access yet. Customer login/booking, job mutation, quote decisions, inventory and finance endpoints remain blocked pending ownership, validation and role-scope work.
+
+The Manager's PHP lint workflow passed after the shared records screen was added. The Android Dart static analysis passed; the release build for the new Staff screen is still running at the time of this update. These checks do not replace WordPress staging runtime tests.
