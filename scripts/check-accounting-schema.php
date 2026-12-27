@@ -16,6 +16,7 @@ foreach ($files as $version => $path) {
 $m1 = file_get_contents($files['001']);
 $m2 = file_get_contents($files['002']);
 $m3 = file_get_contents($files['003']);
+$partyUi = file_get_contents($root . '/web-app/accounting-parties.php');
 $checks = [
     '001 creates suppliers before dependent migrations' => str_contains($m1, 'CREATE TABLE IF NOT EXISTS suppliers'),
     '001 creates stock movements' => str_contains($m1, 'CREATE TABLE IF NOT EXISTS stock_movements'),
@@ -28,6 +29,14 @@ $checks = [
     '003 links payment allocations to invoices and bills' => str_contains($m3, 'ADD COLUMN invoice_id BIGINT NULL') && str_contains($m3, 'ADD COLUMN supplier_bill_id BIGINT NULL'),
     '003 documents balanced transaction and allocation rules' => str_contains($m3, 'enforce idempotency and') && str_contains($m3, 'balanced journals'),
     '003 documents no automatic legacy conversion' => str_contains($m3, 'Do not rewrite legacy payments or opening balances.'),
+    'party ledger page requires owner or manager role' => str_contains($partyUi, "['owner','manager']"),
+    'party ledger page validates CSRF tokens' => str_contains($partyUi, 'hash_equals($csrf'),
+    'customer invoice posts receivable tagged by customer' => str_contains($partyUi, "'code'=>'1200','debit'=>$amount,'credit'=>0,'customer_id'=>$customer"),
+    'supplier bill posts payable tagged by supplier' => str_contains($partyUi, "'code'=>'2100','debit'=>0,'credit'=>$amount,'supplier_id'=>$supplier"),
+    'inventory bill updates stock and records movement transactionally' => str_contains($partyUi, "movement_type,quantity,unit_cost,reference_type,reference_id") && str_contains($partyUi, "UPDATE parts SET stock=stock+?"),
+    'payment allocations lock and cap available balances' => str_contains($partyUi, 'FOR UPDATE') && str_contains($partyUi, 'unallocated') && str_contains($partyUi, 'outstanding se zyada'),
+    'allocation does not create a second journal entry' => str_contains($partyUi, 'journal dobara post nahi hua'),
+
 ];
 $failed = false;
 foreach ($checks as $label => $ok) {
