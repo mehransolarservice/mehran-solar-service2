@@ -17,7 +17,12 @@ $m1 = file_get_contents($files['001']);
 $m2 = file_get_contents($files['002']);
 $m3 = file_get_contents($files['003']);
 $partyUi = file_get_contents($root . '/web-app/accounting-parties.php');
+$draftInsertAt = strpos($partyUi, "'draft',?,NULL,NULL");
+$lineInsertAt = strpos($partyUi, "foreach($lines as $i=>$line)");
+$postUpdateAt = strpos($partyUi, "UPDATE journal_entries SET status='posted',posted_by=?");
 $checks = [
+    'party journal entries are inserted as draft before their lines' => $draftInsertAt !== false && $lineInsertAt !== false && $draftInsertAt < $lineInsertAt,
+    'party journal entries are marked posted only after line insertion' => $lineInsertAt !== false && $postUpdateAt !== false && $lineInsertAt < $postUpdateAt,
     '001 creates suppliers before dependent migrations' => str_contains($m1, 'CREATE TABLE IF NOT EXISTS suppliers'),
     '001 creates stock movements' => str_contains($m1, 'CREATE TABLE IF NOT EXISTS stock_movements'),
     '002 creates customer and supplier journal dimensions' => str_contains($m2, 'customer_id INT NULL, supplier_id INT NULL'),
