@@ -62,3 +62,23 @@ Owner-only actions: staff account administration, sensitive settings, and export
 
 ## Current safety boundary
 The 2026-12-27 audit was read-only. This feature branch contains planning only. No production code, live DB, live config, or customer record has been modified.
+
+
+## Verified WordPress plugin discovery (2026-12-27)
+
+A read-only inspection of the live WordPress plugin directory found the active-looking plugin source at:
+
+`wp-content/plugins/mehran-repair-manager/mehran-repair-manager-pro-.php`
+
+Its header identifies Mehran Repair Manager Pro version 16.9.25. The source creates and uses WordPress-prefixed tables through `$wpdb->prefix`, including `mrm_jobs`, `mrm_inventory`, `mrm_job_parts`, and `mrm_activity_log`. Its changelog explicitly says the old offline PWA/device sync API was removed in the online-only release. No `register_rest_route` or `rest_api_init` match was found in this plugin file during the targeted read-only search.
+
+This changes the implementation approach:
+1. Treat the live WordPress database and existing `wp_mrm_*` repair tables as the canonical source for repair-manager data. Do not create duplicate `mss_jobs` or re-import these rows into a second schema without a demonstrated need.
+2. Build a separate, versioned companion WordPress API plugin under namespace `mss/v1`, initially on a feature branch and staging only. Avoid editing the 10,656-line live Repair Manager plugin directly.
+3. The companion plugin should access existing Repair Manager data using the WordPress database layer, after exact schema/permission mapping is verified. Add new namespaced tables only for genuinely new entities (for example customer bookings or API refresh-token hashes) and only after schema review.
+4. The standalone PHP Manager currently configured to a separate test database must become an API client. Its generic local tables must not be created against the WordPress database.
+5. Android should call the same HTTPS API. Website customer forms, Android, and standalone Manager must all read/write the same canonical records through that API or existing WordPress plugin workflows.
+
+The plugin source inspected shows the `mrm_jobs` schema fields beginning with job number, customer name/phone/address, device type, brand/model, serial number, problem, status, charges, payment status, received/estimated dates, assignment and audit fields. This is not a complete schema mapping. Do not implement writes until the full live table definitions, customer identity model, quotation source, and staff capability mapping have been inspected.
+
+Safety: this discovery was read-only. No live plugin file, database row, database schema, or production configuration was changed.
