@@ -1,60 +1,19 @@
-# Security hardening required before technician workspace access
+# Security hardening gate
 
-The live Repair Manager source currently has a `mrm_jobs_scope_clause()` function
-that returns an empty scope. The job filter already expects that function to
-return an `AND assigned_to = %s` fragment for technicians, but the current
-implementation does not enforce it. The app workspace must therefore remain
-manager/administrator-only until this is corrected.
+The live Repair Manager 16.9.25 source has multiple authorization and data-scope defects. A display-name-only patch is not a complete fix and must not be deployed.
 
-## Required replacement
+The full read-only findings and required remediation design are maintained in:
 
-Replace the existing function with:
+- `docs/REPAIR-MANAGER-SECURITY-AUDIT-2026-12-27.md`
 
-```php
-function mrm_jobs_scope_clause() {
-    if (function_exists('mrm_is_technician_only') && mrm_is_technician_only()) {
-        $name = trim((string) mrm_current_technician_name());
-        if ($name === '') {
-            return [' AND 1=0', []];
-        }
-        return [' AND assigned_to = %s', [$name]];
-    }
-    return ['', []];
-}
-```
+## Release rule
 
-Replace the job ownership check with:
+- Keep technician access to the new application shell and staff API disabled.
+- Do not patch the live site during development.
+- Do not use `assigned_to` display text as the sole authorization identity.
+- Add a durable WordPress user ID assignment, preserve legacy assignment labels, and apply centralized per-job authorization to every list, detail, customer-history, notification, print, export, parts, and REST path.
+- Preserve existing records and use additive, versioned migrations only.
+- Validate with separate manager, Technician A, Technician B and read-only accounts on staging.
+- A successful PHP lint or static test does not count as runtime authorization validation.
 
-```php
-function mrm_user_can_access_job($job) {
-    if (!$job) {
-        return false;
-    }
-    if (function_exists('mrm_can_manage_all_jobs') && mrm_can_manage_all_jobs()) {
-        return true;
-    }
-    if (function_exists('mrm_is_technician_only') && mrm_is_technician_only()) {
-        $name = trim((string) mrm_current_technician_name());
-        return $name !== ''
-            && isset($job->assigned_to)
-            && hash_equals($name, trim((string) $job->assigned_to));
-    }
-    return false;
-}
-```
-
-The assignment name must match the technician's WordPress display name. If it
-does not, the manager must correct the assignment or the user display name
-before the technician can see that job. Do not silently fall back to all jobs.
-
-## Validation required on staging
-
-1. Manager can see all jobs.
-2. Technician A sees only jobs assigned to Technician A.
-3. Technician B cannot open Technician A's job by changing the job ID.
-4. Technician AJAX filtering cannot reveal another technician's job.
-5. Technician cannot access payment, ledger, reporting, export, or customer-wide
-   records unless a separately reviewed capability explicitly grants it.
-6. Empty technician display name returns no jobs.
-
-Do not apply this patch to live until staging backup and tests pass.
+No staging or live runtime security test has yet been performed. The feature branch remains development-only.
