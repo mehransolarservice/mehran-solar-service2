@@ -107,7 +107,7 @@ expect($team['status'] === 200 && str_contains($team['body'], 'Technician accoun
 $techId = (int)$pdo->query("SELECT id FROM users WHERE email='tech@example.test' AND role='technician'")->fetchColumn();
 expect($techId > 0, 'technician account persisted with technician role');
 $jobsPage = requestPage($base . '/?tab=jobs', $cookie);
-expect($jobsPage['status'] === 200 && str_contains($jobsPage['body'], 'New Repair Job'), 'owner repair job form is reachable');
+expect($jobsPage['status'] === 200 && str_contains($jobsPage['body'], 'New Job Card'), 'owner repair job form is reachable');
 
 $job = requestPage($base . '/', $cookie, [
     '_csrf'=>csrf($jobsPage['body']),'add'=>'1','type'=>'job','customer_id'=>(string)$customerId,
