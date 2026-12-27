@@ -123,7 +123,8 @@ final class MSS_Shared_API {
         // does not currently authorize for job access.
         return in_array('administrator', $roles, true)
             || user_can($user, 'manage_repair_jobs')
-            || user_can($user, 'mrm_view_jobs');
+            || user_can($user, 'mrm_view_jobs')
+            || user_can($user, 'msc_manage_quotes');
     }
 
     private static function rate_limit_key($login) {
