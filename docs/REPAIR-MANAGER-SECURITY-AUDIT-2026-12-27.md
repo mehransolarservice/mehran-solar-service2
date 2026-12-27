@@ -46,6 +46,23 @@ The activation routine removes the `mrm_technician` role, while the authorizatio
 
 The code uses separate gates for job view, edit, payment, inventory, reports and full manager access. Some customer endpoints use only `mrm_can_access_jobs()`; the analytics page checks `manage_repair_jobs`; some payment handlers use payment capability plus job ownership. Any central refactor must preserve these distinct business permissions rather than treating all logged-in staff as equivalent.
 
+
+### 7. Notifications are active despite a stale disabled comment
+
+A follow-up search found `mrm_get_admin_notifications()` is called by the menu badge and the dismiss-all AJAX handler. The source comment saying notifications are disabled is therefore stale. The notification builder returns overdue, payment, stuck-job, credit and ready-job data; its SQL appends the currently empty scope helper. The dismiss endpoint requires only broad job access and can dismiss arbitrary notification IDs in the current user's metadata.
+
+Impact: notification data remains an active cross-assignment disclosure path and must be scoped before the new ownership model is enabled.
+
+### 8. Customer registration requests are a separate unscoped dataset
+
+The dashboard registration-request renderer queries up to 200 rows from `mrm_customer_requests` without a technician assignment filter. Its approval flow creates a new repair job and links it to the request. The main dashboard itself is gated by broad job access, so if technician access is restored without a separate manager-only request capability, technicians could view customer-submitted names, phone numbers, equipment and reported problems, and could reach the approval/rejection workflow.
+
+Impact: registration requests must remain manager-only unless a separately designed intake permission is granted. A job assignment must not grant access to the global request inbox.
+
+### 9. Existing technician assignment is not currently a secure active workflow
+
+The assignment AJAX action currently returns the message that technician assignment was removed, while the job form still accepts a free-text assignment label. Technician save handling overwrites the label with the current display name but has no immutable user ID. The migration must restore assignment only through a manager-controlled user selector; free-text legacy labels cannot authorize access.
+
 ## Required implementation design
 
 Do not apply a two-line display-name patch as the complete fix. Before enabling technician access in the new application shell or REST API:
