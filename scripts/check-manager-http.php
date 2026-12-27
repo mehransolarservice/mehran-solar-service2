@@ -225,6 +225,7 @@ $supplierPayment = requestPage($base . '/accounting-parties.php', $cookie, [
     'party_id'=>'s:'.$supplierId,'amount'=>'500','method'=>'Cash',
     'paid_on'=>$invoiceDate,'memo'=>'HTTP test supplier payment'
 ]);
+if (!($supplierPayment['status'] === 200 && str_contains($supplierPayment['body'], 'Party payment saved and posted.'))) { fwrite(STDERR, "SUPPLIER_PAYMENT_HTTP_STATUS=".$supplierPayment['status']."\nSUPPLIER_PAYMENT_RESPONSE=\n".substr(strip_tags($supplierPayment['body']),0,1800)."\n"); }
 expect($supplierPayment['status'] === 200 && str_contains($supplierPayment['body'], 'Party payment saved and posted.'), 'supplier payment is posted to the party ledger');
 $supplierPaymentId = (int)$pdo->query("SELECT id FROM payments WHERE supplier_id={$supplierId} AND memo='HTTP test supplier payment' ORDER BY id DESC LIMIT 1")->fetchColumn();
 expect($supplierPaymentId > 0, 'supplier payment persisted in MySQL');
