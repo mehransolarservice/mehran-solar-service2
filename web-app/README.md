@@ -13,5 +13,26 @@ Hostinger deploys the `web-app/` directory from the `main` branch. The existing 
 ## Current modules
 Dashboard, customer records, service bookings, repair job cards and status updates, parts inventory with low-stock indicator, and basic income/expense cashbook.
 
+## Access and security
+- Setup is available only until the database configuration is created. The installer creates the first owner account; it cannot be used to replace credentials later.
+- All forms require a session-bound CSRF token. Sessions use strict mode, HTTP-only cookies, and same-site protection.
+- The owner can create manager and technician accounts from the Team page and assign technicians to repair jobs.
+- Managers can manage jobs, bookings, customers, inventory and cashbook entries. Only the owner can manage staff accounts.
+- Technicians see only their assigned repair jobs and can update their statuses. Status changes are recorded with the acting user, time and optional note.
+
+## Interface
+The manager interface uses the brand's blue-and-solar-yellow palette, with a sidebar on desktop and bottom navigation on mobile. Dashboard cards, quick actions, forms, tables and login/setup screens are designed for clear navigation and common touch-screen use.
+
+## Brand
+The emblem and full wordmark vector assets, recreated to match the supplied logo reference, are stored in `web-app/assets/mehran-emblem.svg` and `web-app/assets/mehran-logo.svg`.
+
+For the currently deployed feature-rich PHP app, keep its existing `index.php` and add this stylesheet after its inline `<style>` block in `<head>`:
+
+```html
+<link rel="stylesheet" href="assets/mehran-brand.css?v=1">
+```
+
+Upload `mehran-brand.css`, `mehran-logo.svg`, and `mehran-emblem.svg` together into the app's `assets/` directory. This applies the brand theme without replacing quotation, approval-link, or accounting features.
+
 ## Important
-This is an initial working MVP, not the final full accounting release. Formal double-entry accounting, quotation PDFs/approval workflow, technician/customer portals, file/photo uploads, automated notifications, granular permissions and expanded audit/reporting must be completed and tested before relying on it for full production operations. No lithium battery repair service is offered.
+This remains an initial working MVP, not a complete production accounting system. Formal double-entry accounting, quotation PDFs/approval workflow, customer portals, file/photo uploads, automated notifications, account deactivation/password reset, and expanded audit/reporting still need implementation and production testing. Back up the database before deployment or upgrades. No lithium battery repair service is offered.
