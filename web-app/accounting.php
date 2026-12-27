@@ -46,13 +46,16 @@ function postEntry(PDO $d,string $date,string $desc,string $drCode,string $crCod
  if(!$dr||!$cr||$dr===$cr)throw new RuntimeException('Select two different active accounts.');
  $amount=round($amount,2);
  $no='MSS-JE-'.date('YmdHis').'-'.random_int(100,999);
- $d->prepare("INSERT INTO journal_entries(entry_no,entry_date,period_id,description,status,created_by,posted_by,posted_at) VALUES(?,?,?,?,'posted',?,?,NOW())")
-   ->execute([$no,$date,(int)$period['id'],$desc,(int)$_SESSION['uid'],(int)$_SESSION['uid']]);
+ $d->prepare("INSERT INTO journal_entries(entry_no,entry_date,period_id,description,status,created_by) VALUES(?,?,?,?,'draft',?)")
+   ->execute([$no,$date,(int)$period['id'],$desc,(int)$_SESSION['uid']]);
  $id=(int)$d->lastInsertId();
  $line=$d->prepare('INSERT INTO journal_lines(journal_entry_id,line_no,account_id,debit,credit,description) VALUES(?,?,?,?,?,?)');
  $line->execute([$id,1,$dr,$amount,0,$desc]);$line->execute([$id,2,$cr,0,$amount,$desc]);
  $check=$d->prepare('SELECT SUM(debit) dr,SUM(credit) cr FROM journal_lines WHERE journal_entry_id=?');$check->execute([$id]);$t=$check->fetch();
  if(round((float)$t['dr'],2)!==round((float)$t['cr'],2))throw new RuntimeException('Journal does not balance.');
+ $posted=$d->prepare("UPDATE journal_entries SET status='posted',posted_by=?,posted_at=NOW() WHERE id=? AND status='draft'");
+ $posted->execute([(int)$_SESSION['uid'],$id]);
+ if($posted->rowCount()!==1)throw new RuntimeException('Journal entry could not be posted.');
 }
 $msg='';
 if(isset($_POST['post_manual'])){
