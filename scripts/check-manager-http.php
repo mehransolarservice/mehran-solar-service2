@@ -205,6 +205,21 @@ expect($customerAllocation['status'] === 200 && str_contains($customerAllocation
 $customerAllocated = (int)$pdo->query("SELECT COUNT(*) FROM payment_allocations WHERE payment_id={$receiptId} AND invoice_id={$invoiceId} AND allocated_amount=1000")->fetchColumn();
 expect($customerAllocated === 1, 'customer invoice allocation persisted');
 
+$customerOverpay = requestPage($base . '/accounting-parties.php', $cookie, [
+    '_csrf'=>csrf($customerAllocation['body']),'party_payment'=>'1','party_type'=>'customer',
+    'party_id'=>'c:'.$customerId,'amount'=>'3000','method'=>'Cash',
+    'paid_on'=>$invoiceDate,'memo'=>'HTTP test customer overpay guard'
+]);
+expect($customerOverpay['status'] === 200 && str_contains($customerOverpay['body'], 'Party payment saved and posted.'), 'customer overpayment test receipt is recorded');
+$customerOverpayId = (int)$pdo->query("SELECT id FROM payments WHERE customer_id={$customerId} AND memo='HTTP test customer overpay guard' ORDER BY id DESC LIMIT 1")->fetchColumn();
+$customerOverpayAttempt = requestPage($base . '/accounting-parties.php', $cookie, [
+    '_csrf'=>csrf($customerOverpay['body']),'allocate_payment'=>'1','payment_id'=>(string)$customerOverpayId,
+    'target_type'=>'invoice','target_id'=>(string)$invoiceId,'allocation_amount'=>'3000'
+]);
+expect(str_contains($customerOverpayAttempt['body'], 'Allocation invoice outstanding se zyada hai.'), 'customer allocation cannot exceed invoice outstanding');
+$customerOverpayRows = (int)$pdo->query("SELECT COUNT(*) FROM payment_allocations WHERE payment_id={$customerOverpayId}")->fetchColumn();
+expect($customerOverpayRows === 0, 'rejected customer over-allocation leaves no allocation row');
+
 $supplierPayment = requestPage($base . '/accounting-parties.php', $cookie, [
     '_csrf'=>csrf($customerAllocation['body']),'party_payment'=>'1','party_type'=>'supplier',
     'party_id'=>'s:'.$supplierId,'amount'=>'500','method'=>'Cash',
@@ -221,6 +236,21 @@ $supplierAllocation = requestPage($base . '/accounting-parties.php', $cookie, [
 expect($supplierAllocation['status'] === 200 && str_contains($supplierAllocation['body'], 'Payment allocation saved'), 'supplier payment can be allocated to its bill');
 $supplierAllocated = (int)$pdo->query("SELECT COUNT(*) FROM payment_allocations WHERE payment_id={$supplierPaymentId} AND supplier_bill_id={$billId} AND allocated_amount=500")->fetchColumn();
 expect($supplierAllocated === 1, 'supplier bill allocation persisted');
+
+$supplierOverpay = requestPage($base . '/accounting-parties.php', $cookie, [
+    '_csrf'=>csrf($supplierAllocation['body']),'party_payment'=>'1','party_type'=>'supplier',
+    'party_id'=>'s:'.$supplierId,'amount'=>'2000','method'=>'Cash',
+    'paid_on'=>$invoiceDate,'memo'=>'HTTP test supplier overpay guard'
+]);
+expect($supplierOverpay['status'] === 200 && str_contains($supplierOverpay['body'], 'Party payment saved and posted.'), 'supplier overpayment test payment is recorded');
+$supplierOverpayId = (int)$pdo->query("SELECT id FROM payments WHERE supplier_id={$supplierId} AND memo='HTTP test supplier overpay guard' ORDER BY id DESC LIMIT 1")->fetchColumn();
+$supplierOverpayAttempt = requestPage($base . '/accounting-parties.php', $cookie, [
+    '_csrf'=>csrf($supplierOverpay['body']),'allocate_payment'=>'1','payment_id'=>(string)$supplierOverpayId,
+    'target_type'=>'supplier_bill','target_id'=>(string)$billId,'allocation_amount'=>'2000'
+]);
+expect(str_contains($supplierOverpayAttempt['body'], 'Allocation bill outstanding se zyada hai.'), 'supplier allocation cannot exceed bill outstanding');
+$supplierOverpayRows = (int)$pdo->query("SELECT COUNT(*) FROM payment_allocations WHERE payment_id={$supplierOverpayId}")->fetchColumn();
+expect($supplierOverpayRows === 0, 'rejected supplier over-allocation leaves no allocation row');
 
 $allocationEntries = (int)$pdo->query("SELECT COUNT(*) FROM journal_entries WHERE status='posted' AND source_type='payment_allocation'")->fetchColumn();
 expect($allocationEntries === 2, 'customer and supplier allocations each post a balanced journal event');
