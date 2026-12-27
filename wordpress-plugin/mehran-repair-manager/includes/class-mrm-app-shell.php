@@ -31,6 +31,8 @@ if (!class_exists('MRM_App_Shell', false)) {
             add_action('admin_menu', [self::class, 'register_workspace'], 12);
             add_action('admin_notices', [self::class, 'render_workspace_nav'], 8);
             add_action('admin_enqueue_scripts', [self::class, 'enqueue_styles']);
+            add_shortcode('mrm_application', [self::class, 'render_frontend_application']);
+            add_action('wp_enqueue_scripts', [self::class, 'enqueue_frontend_styles']);
         }
 
         public static function register_workspace(): void {
@@ -233,6 +235,69 @@ if (!class_exists('MRM_App_Shell', false)) {
             echo '<li><span>Inventory records</span><strong>' . esc_html(number_format_i18n($parts)) . '</strong></li>';
             echo '</ul><p style="margin:14px 0 0;color:#7b8798;font-size:12px">All figures are read from your existing WordPress Repair Manager database.</p></div></section>';
             echo '</div>';
+        }
+
+        public static function enqueue_frontend_styles(): void {
+            if (!is_singular()) {
+                return;
+            }
+            $post = get_post();
+            if (!$post || !has_shortcode((string) $post->post_content, 'mrm_application')) {
+                return;
+            }
+
+            $css = '
+            .mrm-app-frontend{max-width:1500px;margin:20px auto 40px;padding:0 16px;color:#14233d;font-family:inherit}
+            .mrm-app-frontend *{box-sizing:border-box}
+            .mrm-app-frontend-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 22px;background:linear-gradient(120deg,#101d36,#1d3457);border-radius:17px;color:#fff;box-shadow:0 12px 28px rgba(16,29,54,.13);margin-bottom:20px}
+            .mrm-app-frontend-brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:.2px}
+            .mrm-app-frontend-brand .sun{display:grid;place-items:center;width:42px;height:42px;background:#d5a744;color:#14233d;border-radius:12px;font-size:23px}
+            .mrm-app-frontend-brand small{display:block;color:#c5d1e2;font-size:10px;letter-spacing:1px;margin-top:3px}
+            .mrm-app-frontend-links{display:flex;gap:8px;flex-wrap:wrap}
+            .mrm-app-frontend-links a{color:#eaf0f8;text-decoration:none;font-size:12px;font-weight:700;padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.08)}
+            .mrm-app-frontend-links a:hover{background:#d5a744;color:#14233d}
+            .mrm-app-frontend-body{background:#f4f6fa;border:1px solid #e7ebf1;border-radius:17px;padding:18px;min-height:420px}
+            .mrm-app-frontend-body .mrm-fe-wrap{max-width:100%;margin:0 auto}
+            .mrm-app-frontend-body .mrm-fe-wrap table{max-width:100%}
+            .mrm-app-frontend-body .mrm-fe-wrap input,.mrm-app-frontend-body .mrm-fe-wrap select,.mrm-app-frontend-body .mrm-fe-wrap textarea{max-width:100%;border-radius:8px}
+            .mrm-app-frontend-body .mrm-fe-wrap .button,.mrm-app-frontend-body .mrm-fe-wrap button{border-radius:8px}
+            @media(max-width:760px){.mrm-app-frontend{padding:0 8px;margin:10px auto 24px}.mrm-app-frontend-head{align-items:flex-start;flex-direction:column;padding:16px}.mrm-app-frontend-links{width:100%}.mrm-app-frontend-links a{flex:1;text-align:center}.mrm-app-frontend-body{padding:10px;overflow-x:auto}}
+            ';
+            wp_register_style('mrm-frontend-app-shell', false, [], '1.0.0');
+            wp_enqueue_style('mrm-frontend-app-shell');
+            wp_add_inline_style('mrm-frontend-app-shell', $css);
+        }
+
+        public static function render_frontend_application(): string {
+            if (!function_exists('mrm_repair_manager_shortcode')) {
+                return '<div class="mrm-app-frontend">Repair Manager is not available. Please contact the administrator.</div>';
+            }
+
+            $content = mrm_repair_manager_shortcode();
+            $links = [
+                ['mehran-repair', 'Jobs', 'mrm_view_jobs'],
+                ['mrm-add-job', 'New Job', 'mrm_edit_jobs'],
+                ['mrm-inventory', 'Inventory', 'mrm_manage_inventory'],
+                ['mrm-analytics', 'Reports', 'mrm_view_reports'],
+                ['mrm-customer-requests', 'Requests', 'mrm_edit_jobs'],
+                ['mehran-solar-calculator', 'Solar Quotes', 'msc_manage_quotes'],
+            ];
+
+            $nav = '';
+            if (is_user_logged_in() && function_exists('mrm_can_manage_all_jobs') && mrm_can_manage_all_jobs()) {
+                foreach ($links as $link) {
+                    if (!current_user_can($link[2]) && !current_user_can('manage_options') && !current_user_can('manage_repair_jobs')) {
+                        continue;
+                    }
+                    $nav .= '<a href="' . esc_url(admin_url('admin.php?page=' . rawurlencode($link[0]))) . '">' . esc_html($link[1]) . '</a>';
+                }
+                $nav .= '<a href="' . esc_url(wp_logout_url(home_url('/'))) . '">Logout</a>';
+            }
+
+            return '<div class="mrm-app-frontend">'
+                . '<header class="mrm-app-frontend-head"><div class="mrm-app-frontend-brand"><span class="sun" aria-hidden="true">☀</span><span>MEHRAN SOLAR SERVICE<small>REPAIR MANAGER APPLICATION</small></span></div>'
+                . ($nav !== '' ? '<nav class="mrm-app-frontend-links" aria-label="Repair Manager navigation">' . $nav . '</nav>' : '')
+                . '</header><main class="mrm-app-frontend-body">' . $content . '</main></div>';
         }
 
         private static function cap_for_page(string $page): string {
