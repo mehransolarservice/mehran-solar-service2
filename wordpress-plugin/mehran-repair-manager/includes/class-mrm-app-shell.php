@@ -90,7 +90,12 @@ if (!class_exists('MRM_App_Shell', false)) {
 
             $css = '
             body.wp-admin { background:#f3f5f9; }
-            #wpcontent { padding-left:20px; }
+            /* App-like workspace: hide WordPress chrome only on the explicitly listed MRM screens. */
+            #adminmenumain,#adminmenuback,#wpadminbar,#wpfooter { display:none!important; }
+            #wpcontent { margin-left:0!important; padding-left:20px; }
+            #wpbody { padding-top:0!important; }
+            #wpbody-content { padding-bottom:24px; }
+            body.folded #wpcontent { margin-left:0!important; }
             .mrm-workspace-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 20px;padding:12px 14px;background:#101d36;border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.10)}
             .mrm-workspace-brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;letter-spacing:.2px;margin-right:auto}
             .mrm-workspace-brand img{width:34px;height:34px;object-fit:contain;background:#fff;border-radius:9px;padding:3px}
