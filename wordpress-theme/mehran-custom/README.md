@@ -6,7 +6,7 @@ A lightweight custom WordPress theme for the Mehran Solar Service website.
 - Custom PHP templates, CSS and vanilla JavaScript; no page-builder dependency.
 - Responsive layouts for mobile, tablet, laptop and desktop.
 - WordPress-native menus, logo, posts, pages, archives, featured images and editor content.
-- Homepage uses existing staging media uploads and existing service-page URLs.
+- Homepage uses existing staging media uploads (checked against the staging uploads directory) and current service-page URL references; confirm each page permalink before launch.
 - Existing WordPress posts, pages, plugins, database tables, Repair Manager and Solar Calculator remain untouched.
 - No database migrations, plugin deactivation, or live-site changes are performed by this theme.
 
