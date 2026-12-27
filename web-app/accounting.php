@@ -62,13 +62,14 @@ if(isset($_POST['post_manual'])){
 if(isset($_POST['record_cash'])){
  try{$d->beginTransaction();$kind=(string)$_POST['kind'];$method=(string)$_POST['method'];$amount=(float)$_POST['amount'];$date=(string)$_POST['entry_date'];$memo=trim((string)$_POST['description']);
  if(!in_array($kind,['income','expense'],true)||$amount<=0||$memo==='')throw new RuntimeException('Enter a valid type, description and amount.');
+ $d->prepare('INSERT INTO payments(kind,amount,method,memo,paid_on) VALUES(?,?,?,?,?)')->execute([$kind,$amount,$method,$memo,$date]);
  $cash=in_array(strtolower($method),['bank'],true)?'1110':(in_array(strtolower($method),['jazzcash','easypaisa'],true)?'1120':'1100');
  $dr=$kind==='income'?$cash:'5900';$cr=$kind==='income'?'4000':$cash;
  postEntry($d,$date,$memo,$dr,$cr,$amount);$d->commit();$msg='Cashbook transaction and balanced journal entry posted.';
  }catch(Throwable $e){if($d->inTransaction())$d->rollBack();$msg='Transaction error: '.$e->getMessage();}
 }
 $accounts=$d->query('SELECT * FROM chart_of_accounts WHERE is_active=1 ORDER BY account_code')->fetchAll();
-$trial=$d->query("SELECT a.account_code,a.account_name,a.account_type,COALESCE(SUM(l.debit),0) debit,COALESCE(SUM(l.credit),0) credit FROM chart_of_accounts a LEFT JOIN journal_lines l ON l.account_id=a.id LEFT JOIN journal_entries e ON e.id=l.journal_entry_id AND e.status='posted' GROUP BY a.id ORDER BY a.account_code")->fetchAll();
+$trial=$d->query("SELECT a.account_code,a.account_name,a.account_type,COALESCE(SUM(CASE WHEN e.status='posted' THEN l.debit ELSE 0 END),0) debit,COALESCE(SUM(CASE WHEN e.status='posted' THEN l.credit ELSE 0 END),0) credit FROM chart_of_accounts a LEFT JOIN journal_lines l ON l.account_id=a.id LEFT JOIN journal_entries e ON e.id=l.journal_entry_id GROUP BY a.id ORDER BY a.account_code")->fetchAll();
 $entries=$d->query("SELECT e.entry_no,e.entry_date,e.description,SUM(l.debit) debit,SUM(l.credit) credit FROM journal_entries e JOIN journal_lines l ON l.journal_entry_id=e.id WHERE e.status='posted' GROUP BY e.id ORDER BY e.id DESC LIMIT 50")->fetchAll();
 $sum=['asset'=>0.0,'liability'=>0.0,'equity'=>0.0,'income'=>0.0,'expense'=>0.0];$drTotal=0.0;$crTotal=0.0;
 foreach($trial as $a){$dr=(float)$a['debit'];$cr=(float)$a['credit'];$drTotal+=$dr;$crTotal+=$cr;$bal=$dr-$cr;$sum[$a['account_type']]+=in_array($a['account_type'],['asset','expense'],true)?$bal:-$bal;}
