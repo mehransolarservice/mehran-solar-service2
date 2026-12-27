@@ -59,9 +59,9 @@ if (!class_exists('MRM_App_Shell', false)) {
         }
 
         private static function can(string $capability): bool {
-            return current_user_can('manage_repair_jobs')
-                || current_user_can('manage_options')
-                || current_user_can($capability);
+            // Do not treat Repair Manager access as blanket access to other
+            // modules (for example Solar Calculator quotations).
+            return current_user_can('manage_options') || current_user_can($capability);
         }
 
         private static function table_exists(string $table): bool {
