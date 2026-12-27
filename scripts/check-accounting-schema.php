@@ -37,7 +37,9 @@ $checks = [
 
     'inventory bill updates stock and records movement transactionally' => str_contains($partyUi, "movement_type,quantity,unit_cost,reference_type,reference_id") && str_contains($partyUi, "UPDATE parts SET stock=stock+?"),
     'payment allocations lock and cap available balances' => str_contains($partyUi, 'FOR UPDATE') && str_contains($partyUi, 'unallocated') && str_contains($partyUi, 'outstanding se zyada'),
-    'allocation does not create a second journal entry' => str_contains($partyUi, 'journal dobara post nahi hua'),
+    'customer receipts are held as customer advances' => str_contains($partyUi, "'code'=>'2200'") && str_contains($partyUi, 'Customer Advances'),
+    'supplier payments are held as supplier advances' => str_contains($partyUi, "'code'=>'1400'") && str_contains($partyUi, 'Supplier Advances'),
+    'allocation reclassifies advances without re-posting cash' => str_contains($partyUi, "'payment_allocation'") && str_contains($partyUi, 'cash payment dobara post nahi hoti'),
 
 ];
 $failed = false;
