@@ -18,7 +18,7 @@ $m2 = file_get_contents($files['002']);
 $m3 = file_get_contents($files['003']);
 $partyUi = file_get_contents($root . '/web-app/accounting-parties.php');
 $draftInsertAt = strpos($partyUi, "'draft',?,NULL,NULL");
-$lineInsertAt = strpos($partyUi, "foreach($lines as $i=>$line)");
+$lineInsertAt = strpos($partyUi, 'foreach($lines as $i=>$line)');
 $postUpdateAt = strpos($partyUi, "UPDATE journal_entries SET status='posted',posted_by=?");
 $checks = [
     'party journal entries are inserted as draft before their lines' => $draftInsertAt !== false && $lineInsertAt !== false && $draftInsertAt < $lineInsertAt,
