@@ -150,7 +150,7 @@ if (!class_exists('MRM_App_Shell', false)) {
                 ['mrm-inventory', 'Inventory', 'mrm_manage_inventory'],
                 ['mrm-analytics', 'Reports', 'mrm_view_reports'],
                 ['mrm-customer-requests', 'Customer Requests', 'mrm_edit_jobs'],
-                ['mehran-solar-calculator', 'Solar Quotes', 'msc_manage_quotes'],
+                ['mehran-solar-calculator', 'Solar Quotes', 'msc_manage_calculator'],
                 ['mrm-settings', 'Settings', 'manage_repair_jobs'],
             ];
 
@@ -302,7 +302,7 @@ if (!class_exists('MRM_App_Shell', false)) {
                 ['mrm-inventory', 'Inventory', 'mrm_manage_inventory'],
                 ['mrm-analytics', 'Reports', 'mrm_view_reports'],
                 ['mrm-customer-requests', 'Requests', 'mrm_edit_jobs'],
-                ['mehran-solar-calculator', 'Solar Quotes', 'msc_manage_quotes'],
+                ['mehran-solar-calculator', 'Solar Quotes', 'msc_manage_calculator'],
             ];
 
             $nav = '';
@@ -330,7 +330,7 @@ if (!class_exists('MRM_App_Shell', false)) {
                 'mrm-inventory' => 'mrm_manage_inventory',
                 'mrm-analytics' => 'mrm_view_reports',
                 'mrm-customer-requests' => 'mrm_edit_jobs',
-                'mehran-solar-calculator' => 'msc_manage_quotes',
+                'mehran-solar-calculator' => 'msc_manage_calculator',
             ];
             return $map[$page] ?? 'mrm_view_jobs';
         }
