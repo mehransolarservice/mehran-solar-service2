@@ -15,10 +15,11 @@ $checks = [
     'Technician assigned-job filter' => 'WHERE j.technician_id=?',
     'Technician can update only assigned jobs' => 'You can update only jobs assigned to you.',
     'Labour is calculated at Rs 4 per watt' => 'round($watts*4,2)',
-    'Quotation public token is hashed' => "hash('sha256',$raw)",
+    'Quotation public token is hashed' => "hash('sha256',\$token)",
     'Quotation link has seven-day expiry' => 'INTERVAL 7 DAY',
     'Approval link only accepts unused response' => 'l.response IS NULL',
-    'Approval link checks expiry and pending status' => "l.expires_at>=NOW() AND q.status='Pending'",
+    'Approval link checks expiry' => 'l.expires_at>=NOW()',
+    'Approval link requires pending quotation' => "q.status=\\'Pending\\'",
     'WhatsApp share link exists' => 'https://wa.me/?text=',
     'Quotation print view exists' => 'window.print()',
 ];
