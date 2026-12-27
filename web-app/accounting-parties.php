@@ -48,11 +48,13 @@ function postPartyEntry(PDO $d,string $date,string $desc,string $source,int $sou
  }
  if(abs($debits-$credits)>0.009)throw new RuntimeException('Journal is not balanced.');
  $entryNo='MSS-JE-'.date('YmdHis').'-'.random_int(1000,9999);
- $d->prepare("INSERT INTO journal_entries(entry_no,entry_date,period_id,description,source_type,source_id,status,created_by,posted_by,posted_at) VALUES(?,?,?,?,?,?,'posted',?,?,NOW())")
-   ->execute([$entryNo,$date,$period,$desc,$source,$sourceId,(int)$_SESSION['uid'],(int)$_SESSION['uid']]);
+ $d->prepare("INSERT INTO journal_entries(entry_no,entry_date,period_id,description,source_type,source_id,status,created_by,posted_by,posted_at) VALUES(?,?,?,?,?,?,'draft',?,NULL,NULL)")
+   ->execute([$entryNo,$date,$period,$desc,$source,$sourceId,(int)$_SESSION['uid']]);
  $entryId=(int)$d->lastInsertId();
  $ins=$d->prepare('INSERT INTO journal_lines(journal_entry_id,line_no,account_id,debit,credit,description,customer_id,supplier_id) VALUES(?,?,?,?,?,?,?,?)');
  foreach($lines as $i=>$line){$ins->execute([$entryId,$i+1,accountId($d,(string)$line['code']),round((float)$line['debit'],2),round((float)$line['credit'],2),$desc,$line['customer_id']??null,$line['supplier_id']??null]);}
+ $d->prepare("UPDATE journal_entries SET status='posted',posted_by=?,posted_at=NOW() WHERE id=? AND status='draft'")->execute([(int)$_SESSION['uid'],$entryId]);
+ if($d->query("SELECT status FROM journal_entries WHERE id=".(int)$entryId)->fetchColumn()!=='posted')throw new RuntimeException('Journal entry could not be posted.');
  return $entryId;
 }
 function cashCode(string $method): string {
