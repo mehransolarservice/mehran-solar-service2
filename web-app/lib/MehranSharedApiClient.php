@@ -29,6 +29,12 @@ final class MehranSharedApiClient
         return $this->token !== '';
     }
 
+    /** Return only for storing in the server-side PHP session. */
+    public function getTokenForServerSession(): string
+    {
+        return $this->token;
+    }
+
     public function login(string $username, string $password): array
     {
         $result = $this->request('POST', '/staff/login', array(
