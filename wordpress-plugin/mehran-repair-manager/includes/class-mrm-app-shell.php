@@ -202,6 +202,13 @@ if (!class_exists('MRM_App_Shell', false)) {
             }
             $pending_requests = self::count_rows($requests, "status = 'Pending'");
             $parts = self::count_rows($inventory);
+            // Solar Calculator quotations remain in their original table; this is a
+            // read-only summary and is visible only to users with its real capability.
+            $quotes_table = $wpdb->prefix . 'msc_quotes';
+            $can_quotes = self::can('msc_manage_calculator');
+            $quotes_count = ($can_quotes && self::table_exists($quotes_table))
+                ? self::count_rows($quotes_table)
+                : 0;
             $can_finance = function_exists('mrm_can_manage_payments') && mrm_can_manage_payments();
             $unpaid = 0.0;
             $collected = 0.0;
@@ -230,6 +237,9 @@ if (!class_exists('MRM_App_Shell', false)) {
             self::stat_card("Today's received jobs", number_format_i18n($today), 'Jobs received today');
             self::stat_card('Pending customer requests', number_format_i18n($pending_requests), 'Waiting for staff review');
             self::stat_card('Inventory items', number_format_i18n($parts), 'Parts and components');
+            if ($can_quotes) {
+                self::stat_card('Solar quotations', number_format_i18n($quotes_count), 'Saved in the existing Solar Calculator');
+            }
             if ($can_finance) {
                 self::stat_card('Outstanding balance', self::money($unpaid), 'Remaining customer balances');
                 self::stat_card('Payments recorded', self::money($collected), 'Total amount received');
