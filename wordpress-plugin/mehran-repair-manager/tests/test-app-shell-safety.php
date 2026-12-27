@@ -25,6 +25,10 @@ $checks = [
         strpos($source, "&& !current_user_can('manage_repair_jobs')") === false,
     'workspace navigation CSS contains a real newline separator' =>
         strpos($source, "}\\n            .mrm-workspace-nav .mrm-account") === false,
+    'WordPress admin chrome is hidden only by this workspace stylesheet' =>
+        strpos($source, '#adminmenumain,#adminmenuback,#wpadminbar,#wpfooter { display:none!important; }') !== false,
+    'workspace content expands into the hidden admin-menu area' =>
+        strpos($source, '#wpcontent { margin-left:0!important; padding-left:20px; }') !== false,
     'database table names use the active WordPress prefix' =>
         strpos($source, '$wpdb->prefix') !== false,
     'no table creation or migration is performed by the shell' =>
