@@ -57,6 +57,16 @@ final class MehranSharedApiClient
         return is_array($result['user'] ?? null) ? $result['user'] : array();
     }
 
+    public function customers(int $page = 1, int $perPage = 20, string $search = ''): array
+    {
+        $query = http_build_query(array(
+            'page' => max(1, $page),
+            'per_page' => max(1, min(50, $perPage)),
+            'search' => $search,
+        ));
+        return $this->request('GET', '/manager/customers?' . $query);
+    }
+
     public function jobs(int $page = 1, int $perPage = 20, string $status = '', string $search = ''): array
     {
         return $this->listResource('/manager/jobs', $page, $perPage, $status, $search);
