@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 150" role="img" aria-labelledby="title">
+  <title id="title">Mehran Solar Service emblem</title>
+  <g transform="translate(0 5)">
+    <g fill="#F4A51C">
+      <path d="M88 4l7 24 12-21 3 26 18-17-5 26 23-10-13 23 27-2-20 18 28 7-26 9-4 20-25-11-10 19-18-18-17 10-7-23-23 2 8-23-25-7 21-15-18-15 25 4-8-23 25 12z"/>
+    </g>
+    <circle cx="91" cy="67" r="38" fill="#F6C51B"/>
+    <circle cx="91" cy="67" r="31" fill="none" stroke="#fff" stroke-width="5"/>
+  </g>
+  <g fill="none" stroke="#14589A" stroke-width="8" stroke-linejoin="round">
+    <path d="M25 112l62-31 68 25-13 28H47z"/>
+    <path d="M28 112l55 22M47 134l40-24M65 105l-5 31M86 96l-2 35M108 91l-7 39M132 88l-22 43"/>
+  </g>
+</svg>
