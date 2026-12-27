@@ -17,10 +17,17 @@ $m1 = file_get_contents($files['001']);
 $m2 = file_get_contents($files['002']);
 $m3 = file_get_contents($files['003']);
 $partyUi = file_get_contents($root . '/web-app/accounting-parties.php');
+$accountingUi = file_get_contents($root . '/web-app/accounting.php');
+$generalDraftAt = strpos($accountingUi, "VALUES(?,?,?,?,'draft',?)");
+$generalLineAt = strpos($accountingUi, '$line->execute([$id,1,$dr,$amount,0,$desc])');
+$generalPostAt = strpos($accountingUi, "UPDATE journal_entries SET status='posted',posted_by=?,posted_at=NOW()");
+$generalPostedGuardAt = strpos($accountingUi, '$posted->rowCount()!==1');
 $draftInsertAt = strpos($partyUi, "'draft',?,NULL,NULL");
 $lineInsertAt = strpos($partyUi, 'foreach($lines as $i=>$line)');
 $postUpdateAt = strpos($partyUi, "UPDATE journal_entries SET status='posted',posted_by=?");
 $checks = [
+    'general ledger entries are inserted as draft before their lines' => $generalDraftAt !== false && $generalLineAt !== false && $generalDraftAt < $generalLineAt,
+    'general ledger entries are posted only after balanced lines and guarded update' => $generalLineAt !== false && $generalPostAt !== false && $generalLineAt < $generalPostAt && $generalPostedGuardAt !== false,
     'party journal entries are inserted as draft before their lines' => $draftInsertAt !== false && $lineInsertAt !== false && $draftInsertAt < $lineInsertAt,
     'party journal entries are marked posted only after line insertion' => $lineInsertAt !== false && $postUpdateAt !== false && $lineInsertAt < $postUpdateAt,
     '001 creates suppliers before dependent migrations' => str_contains($m1, 'CREATE TABLE IF NOT EXISTS suppliers'),
