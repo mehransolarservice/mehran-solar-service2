@@ -159,7 +159,7 @@ expect($payment === 1, 'cash receipt is recorded once in the payments table');
 
 
 $parties = requestPage($base . '/accounting-parties.php', $cookie);
-expect($parties['status'] === 200 && str_contains($parties['body'], 'Customer & Supplier Ledgers'), 'owner can open customer and supplier ledgers');
+expect($parties['status'] === 200 && str_contains($parties['body'], 'Customer & Supplier Balances'), 'owner can open customer and supplier ledgers');
 
 $supplier = requestPage($base . '/accounting-parties.php', $cookie, [
     '_csrf'=>csrf($parties['body']),'supplier_add'=>'1','supplier_name'=>'HTTP Test Supplier',
