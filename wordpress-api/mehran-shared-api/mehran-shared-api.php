@@ -74,6 +74,17 @@ final class MSS_Shared_API {
             'permission_callback' => array(__CLASS__, 'require_staff'),
         ));
 
+        register_rest_route(self::REST_NS, '/manager/customers', array(
+            'methods' => WP_REST_Server::READABLE,
+            'callback' => array(__CLASS__, 'manager_customers'),
+            'permission_callback' => array(__CLASS__, 'require_manager'),
+            'args' => array(
+                'page' => array('default' => 1, 'sanitize_callback' => 'absint'),
+                'per_page' => array('default' => 20, 'sanitize_callback' => 'absint'),
+                'search' => array('default' => '', 'sanitize_callback' => 'sanitize_text_field'),
+            ),
+        ));
+
         register_rest_route(self::REST_NS, '/manager/jobs', array(
             'methods' => WP_REST_Server::READABLE,
             'callback' => array(__CLASS__, 'manager_jobs'),
@@ -320,6 +331,53 @@ final class MSS_Shared_API {
             unset($row['quote_json']);
         }
         unset($row);
+
+        return new WP_REST_Response(array(
+            'items' => $rows,
+            'pagination' => array(
+                'page' => $page,
+                'per_page' => $per_page,
+                'total' => $total,
+                'total_pages' => (int) ceil($total / $per_page),
+            ),
+        ), 200);
+    }
+
+    public static function manager_customers($request) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'mrm_customers';
+        $page = max(1, (int) $request->get_param('page'));
+        $per_page = min(50, max(1, (int) $request->get_param('per_page')));
+        $offset = ($page - 1) * $per_page;
+        $search = trim((string) $request->get_param('search'));
+
+        $where = array('1=1');
+        $values = array();
+        if ($search !== '') {
+            $like = '%' . $wpdb->esc_like($search) . '%';
+            $where[] = '(name LIKE %s OR phone LIKE %s OR email LIKE %s)';
+            $values[] = $like;
+            $values[] = $like;
+            $values[] = $like;
+        }
+        $where_sql = implode(' AND ', $where);
+        $count_sql = "SELECT COUNT(*) FROM $table WHERE $where_sql";
+        $total = (int) $wpdb->get_var($values
+            ? $wpdb->prepare($count_sql, $values)
+            : $count_sql);
+
+        // Return only the operational contact fields needed by authorized staff.
+        // Internal usernames and normalized phone lookup keys are not exposed.
+        $select_sql = "SELECT id, name, phone, address, email, created_at, updated_at
+            FROM $table WHERE $where_sql ORDER BY id DESC LIMIT %d OFFSET %d";
+        $query_values = $values;
+        $query_values[] = $per_page;
+        $query_values[] = $offset;
+        $rows = $wpdb->get_results($wpdb->prepare($select_sql, $query_values), ARRAY_A);
+
+        if (!is_array($rows)) {
+            return new WP_Error('mss_customers_query_failed', 'Customers data read nahi ho saka.', array('status' => 500));
+        }
 
         return new WP_REST_Response(array(
             'items' => $rows,
