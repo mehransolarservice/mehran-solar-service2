@@ -127,7 +127,9 @@ $login = requestPage($base . '/', $techCookie, [
 ]);
 expect(in_array($login['status'],[302,303],true), 'technician credentials authenticate');
 $techDash = requestPage($base . '/?tab=jobs', $techCookie);
-expect($techDash['status'] === 200 && str_contains($techDash['body'], 'CI Test Customer'), 'technician dashboard displays assigned customer job');
+expect($techDash['status'] === 200 && str_contains($techDash['body'], 'Repair Job Cards'), 'technician session opens the assigned-jobs workspace');
+if (!str_contains($techDash['body'], 'CI Test Customer')) { echo 'TECH_PAGE_PREVIEW=' . substr(preg_replace('/\\s+/', ' ', strip_tags($techDash['body'])), 0, 700) . PHP_EOL; }
+expect(str_contains($techDash['body'], 'CI Test Customer'), 'technician dashboard displays assigned customer job');
 $forbidden = requestPage($base . '/accounting.php', $techCookie);
 expect($forbidden['status'] === 403, 'technician is denied access to accounting workspace');
 $techCsrf = csrf($techDash['body']);
