@@ -166,7 +166,10 @@ if (!class_exists('MRM_App_Shell', false)) {
                 $active = self::current_page() === $item[0] ? ' is-active' : '';
                 echo '<a class="' . esc_attr(trim($active)) . '" href="' . esc_url($url) . '">' . esc_html($item[1]) . '</a>';
             }
-            $user = wp_get_current_user();\n            echo '<a class="mrm-account" href="' . esc_url(admin_url('profile.php')) . '">' . esc_html($user->display_name ?: 'Account') . '</a>';\n            echo '<a class="mrm-account" href="' . esc_url(wp_logout_url(home_url('/'))) . '">Logout</a>';\n            echo '</nav>';
+            $user = wp_get_current_user();
+            echo '<a class="mrm-account" href="' . esc_url(admin_url('profile.php')) . '">' . esc_html($user->display_name ?: 'Account') . '</a>';
+            echo '<a class="mrm-account" href="' . esc_url(wp_logout_url(home_url('/'))) . '">Logout</a>';
+            echo '</nav>';
         }
 
         public static function render_dashboard(): void {
