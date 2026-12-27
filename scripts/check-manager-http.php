@@ -141,7 +141,7 @@ $progress = requestPage($base . '/', $techCookie, [
 ]);
 expect($progress['status'] === 200 && str_contains($progress['body'], 'Job status update ho gaya.'), 'technician can update an assigned job to an allowed status');
 $wrongJob = requestPage($base . '/', $techCookie, [
-    '_csrf'=>csrf($progress['body']),'status_update'=>'1','job_id'=>(string)($jobId+99999),'status'=>'Ready'
+    '_csrf'=>$techCsrf,'status_update'=>'1','job_id'=>(string)($jobId+99999),'status'=>'Ready'
 ]);
 expect($wrongJob['status'] === 404, 'technician cannot update a job that is not assigned or does not exist');
 
