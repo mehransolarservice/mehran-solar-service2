@@ -82,5 +82,31 @@ jobs:
           done
       - name: Test migration schema and posted journal protections
         run: php scripts/check-mysql-migrations.php
+      - name: Lint manager HTTP acceptance test
+        run: php -l scripts/check-manager-http.php
+      - name: Prepare disposable HTTP test database
+        run: mysql -h "$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" -e "CREATE DATABASE mss_http_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+      - name: Start PHP test server
+        run: |
+          php -S 127.0.0.1:8088 -t web-app > /tmp/mss-manager-php-server.log 2>&1 &
+          echo $! > /tmp/mss-manager-php-server.pid
+      - name: Exercise first-run setup over HTTP
+        env:
+          MYSQL_DATABASE: mss_http_test
+        run: php scripts/check-manager-http.php setup
+      - name: Apply migrations to HTTP test database
+        run: |
+          for migration in 001_operational_foundation.sql 002_double_entry_accounting.sql 003_party_ledgers_and_purchases.sql; do
+            mysql -h "$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" mss_http_test < "web-app/migrations/$migration"
+          done
+      - name: Test manager login, roles, job workflow and accounting over HTTP
+        env:
+          MYSQL_DATABASE: mss_http_test
+        run: php scripts/check-manager-http.php verify
+      - name: Stop PHP server and remove temporary credentials
+        if: always()
+        run: |
+          if [ -f /tmp/mss-manager-php-server.pid ]; then kill "$(cat /tmp/mss-manager-php-server.pid)" || true; fi
+          rm -f web-app/storage/config.php /tmp/mss-manager-http-owner.cookies /tmp/mss-manager-http-tech.cookies
 
 # Accounting workspace and manager source are linted before review.
