@@ -78,7 +78,7 @@ final class MSS_Shared_API {
     public static function health() {
         return new WP_REST_Response(array(
             'ok' => true,
-            'api' => 'Mehr an Solar Service Shared API',
+            'api' => 'Mehran Solar Service Shared API',
             'version' => self::VERSION,
         ), 200);
     }
