@@ -11,51 +11,16 @@ $c=require $cfgFile;
 $d=new PDO("mysql:host=".$c['host'].";dbname=".$c['name'].";charset=utf8mb4",$c['user'],$c['pass'],[
  PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC
 ]);
+require_once __DIR__.'/accounting-core.php';
 function eh($v): string { return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8'); }
 if (empty($_SESSION['accounting_csrf'])) $_SESSION['accounting_csrf']=bin2hex(random_bytes(32));
 $csrf=$_SESSION['accounting_csrf'];
 if ($_SERVER['REQUEST_METHOD']==='POST') {
  if (!hash_equals($csrf,(string)($_POST['_csrf']??''))) { http_response_code(403); exit('Security token invalid. Reload and retry.'); }
 }
-$ddl=[
-"CREATE TABLE IF NOT EXISTS accounting_periods(id INT AUTO_INCREMENT PRIMARY KEY,period_name VARCHAR(80) NOT NULL,starts_on DATE NOT NULL,ends_on DATE NOT NULL,status ENUM('open','closed') NOT NULL DEFAULT 'open',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_acc_period(starts_on,ends_on)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-"CREATE TABLE IF NOT EXISTS chart_of_accounts(id INT AUTO_INCREMENT PRIMARY KEY,account_code VARCHAR(20) NOT NULL UNIQUE,account_name VARCHAR(140) NOT NULL,account_type ENUM('asset','liability','equity','income','expense') NOT NULL,normal_balance ENUM('debit','credit') NOT NULL,is_active TINYINT(1) NOT NULL DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-"CREATE TABLE IF NOT EXISTS journal_entries(id BIGINT AUTO_INCREMENT PRIMARY KEY,entry_no VARCHAR(40) NOT NULL UNIQUE,entry_date DATE NOT NULL,period_id INT NOT NULL,description VARCHAR(500) NOT NULL,source_type VARCHAR(40) NULL,source_id BIGINT NULL,status ENUM('draft','posted') NOT NULL DEFAULT 'draft',created_by INT NULL,posted_by INT NULL,posted_at DATETIME NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_acc_source(source_type,source_id),INDEX idx_acc_date(entry_date,status),CONSTRAINT fk_acc_period FOREIGN KEY(period_id) REFERENCES accounting_periods(id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-"CREATE TABLE IF NOT EXISTS journal_lines(id BIGINT AUTO_INCREMENT PRIMARY KEY,journal_entry_id BIGINT NOT NULL,line_no SMALLINT UNSIGNED NOT NULL,account_id INT NOT NULL,debit DECIMAL(14,2) NOT NULL DEFAULT 0,credit DECIMAL(14,2) NOT NULL DEFAULT 0,description VARCHAR(300) NULL,UNIQUE KEY uq_acc_line(journal_entry_id,line_no),INDEX idx_acc_line_account(account_id),CONSTRAINT fk_acc_line_entry FOREIGN KEY(journal_entry_id) REFERENCES journal_entries(id),CONSTRAINT fk_acc_line_account FOREIGN KEY(account_id) REFERENCES chart_of_accounts(id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
-];
-foreach($ddl as $q)$d->exec($q);
-$seed=[
-['1100','Cash on Hand','asset','debit'],['1110','Bank Account','asset','debit'],['1120','Digital Wallets','asset','debit'],
-['1200','Accounts Receivable','asset','debit'],['1300','Inventory - Parts','asset','debit'],['1400','Supplier Advances','asset','debit'],
-['2100','Accounts Payable','liability','credit'],['2200','Customer Advances','liability','credit'],
-['3100','Owner Capital','equity','credit'],['3200','Owner Drawings','equity','debit'],
-['4000','Service & Repair Income','income','credit'],['4100','Solar Installation Income','income','credit'],['4200','Parts Sales Income','income','credit'],
-['5000','Cost of Parts Used','expense','debit'],['5100','Technician & Labour Expense','expense','debit'],
-['5200','Rent & Utilities','expense','debit'],['5300','Travel & Home Visit Expense','expense','debit'],['5900','General Operating Expenses','expense','debit']
-];
-$ins=$d->prepare('INSERT IGNORE INTO chart_of_accounts(account_code,account_name,account_type,normal_balance) VALUES(?,?,?,?)');
-foreach($seed as $a)$ins->execute($a);
-function postEntry(PDO $d,string $date,string $desc,string $drCode,string $crCode,float $amount): void {
- if($amount<=0) throw new RuntimeException('Amount must be greater than zero.');
- $year=(int)date('Y',strtotime($date));$from=sprintf('%04d-01-01',$year);$to=sprintf('%04d-12-31',$year);
- $p=$d->prepare('SELECT id,status FROM accounting_periods WHERE starts_on=? AND ends_on=?');$p->execute([$from,$to]);$period=$p->fetch();
- if(!$period){$d->prepare("INSERT INTO accounting_periods(period_name,starts_on,ends_on,status) VALUES(?,?,?,'open')")->execute([(string)$year,$from,$to]);$period=['id'=>$d->lastInsertId(),'status'=>'open'];}
- if($period['status']!=='open') throw new RuntimeException('Accounting period is closed.');
- $a=$d->prepare('SELECT id FROM chart_of_accounts WHERE account_code=? AND is_active=1');
- $a->execute([$drCode]);$dr=(int)$a->fetchColumn();$a->execute([$crCode]);$cr=(int)$a->fetchColumn();
- if(!$dr||!$cr||$dr===$cr)throw new RuntimeException('Select two different active accounts.');
- $amount=round($amount,2);
- $no='MSS-JE-'.date('YmdHis').'-'.random_int(100,999);
- $d->prepare("INSERT INTO journal_entries(entry_no,entry_date,period_id,description,status,created_by) VALUES(?,?,?,?,'draft',?)")
-   ->execute([$no,$date,(int)$period['id'],$desc,(int)$_SESSION['uid']]);
- $id=(int)$d->lastInsertId();
- $line=$d->prepare('INSERT INTO journal_lines(journal_entry_id,line_no,account_id,debit,credit,description) VALUES(?,?,?,?,?,?)');
- $line->execute([$id,1,$dr,$amount,0,$desc]);$line->execute([$id,2,$cr,0,$amount,$desc]);
- $check=$d->prepare('SELECT SUM(debit) dr,SUM(credit) cr FROM journal_lines WHERE journal_entry_id=?');$check->execute([$id]);$t=$check->fetch();
- if(round((float)$t['dr'],2)!==round((float)$t['cr'],2))throw new RuntimeException('Journal does not balance.');
- $posted=$d->prepare("UPDATE journal_entries SET status='posted',posted_by=?,posted_at=NOW() WHERE id=? AND status='draft'");
- $posted->execute([(int)$_SESSION['uid'],$id]);
- if($posted->rowCount()!==1)throw new RuntimeException('Journal entry could not be posted.');
+ensureAccountingSchema($d);
+function postEntry(PDO $d,string $date,string $desc,string $drCode,string $crCode,float $amount,?string $sourceType=null,?int $sourceId=null): void {
+ postAccountingEntry($d,$date,$desc,$drCode,$crCode,$amount,(int)$_SESSION['uid'],$sourceType,$sourceId);
 }
 $msg='';
 if(isset($_POST['post_manual'])){
@@ -64,11 +29,11 @@ if(isset($_POST['post_manual'])){
 }
 if(isset($_POST['record_cash'])){
  try{$d->beginTransaction();$kind=(string)$_POST['kind'];$method=(string)$_POST['method'];$amount=(float)$_POST['amount'];$date=(string)$_POST['entry_date'];$memo=trim((string)$_POST['description']);
- if(!in_array($kind,['income','expense'],true)||$amount<=0||$memo==='')throw new RuntimeException('Enter a valid type, description and amount.');
- $d->prepare('INSERT INTO payments(kind,amount,method,memo,paid_on) VALUES(?,?,?,?,?)')->execute([$kind,$amount,$method,$memo,$date]);
- $cash=in_array(strtolower($method),['bank'],true)?'1110':(in_array(strtolower($method),['jazzcash','easypaisa'],true)?'1120':'1100');
+ if(!in_array($kind,['income','expense'],true)||!is_finite($amount)||$amount<=0||$memo===''||strlen($memo)>255)throw new RuntimeException('Enter a valid type, a description under 256 characters and a positive amount.');
+ $d->prepare('INSERT INTO payments(kind,amount,method,memo,paid_on) VALUES(?,?,?,?,?)')->execute([$kind,$amount,$method,$memo,$date]);$paymentId=(int)$d->lastInsertId();
+ $cash=cashAccountCode($method);
  $dr=$kind==='income'?$cash:'5900';$cr=$kind==='income'?'4000':$cash;
- postEntry($d,$date,$memo,$dr,$cr,$amount);$d->commit();$msg='Cashbook transaction and balanced journal entry posted.';
+ postEntry($d,$date,$memo,$dr,$cr,$amount,'cashbook_payment',$paymentId);$d->commit();$msg='Cashbook transaction and balanced journal entry posted.';
  }catch(Throwable $e){if($d->inTransaction())$d->rollBack();$msg='Transaction error: '.$e->getMessage();}
 }
 $accounts=$d->query('SELECT * FROM chart_of_accounts WHERE is_active=1 ORDER BY account_code')->fetchAll();
@@ -88,4 +53,4 @@ foreach($trial as $a){$dr=(float)$a['debit'];$cr=(float)$a['credit'];$drTotal+=$
 <div class="box scroll"><h2>Profit &amp; Loss</h2><table><tr><th>Account</th><th>Category</th><th>Amount</th></tr><?php foreach($trial as $a):if(!in_array($a['account_type'],['income','expense'],true))continue;$v=$a['account_type']==='income'?(float)$a['credit']-(float)$a['debit']:(float)$a['debit']-(float)$a['credit'];?><tr><td><?=eh($a['account_name'])?></td><td><?=eh(ucfirst($a['account_type']))?></td><td>Rs <?=number_format($v,2)?></td></tr><?php endforeach;?><tr><th colspan="2">Net Profit / (Loss)</th><th>Rs <?=number_format($sum['income']-$sum['expense'],2)?></th></tr></table></div>
 <div class="box scroll"><h2>Balance Sheet Summary</h2><table><tr><th>Account</th><th>Class</th><th>Balance</th></tr><?php foreach($trial as $a):if(!in_array($a['account_type'],['asset','liability','equity'],true))continue;$v=(float)$a['debit']-(float)$a['credit'];$v=$a['account_type']==='asset'?$v:-$v;?><tr><td><?=eh($a['account_name'])?></td><td><?=eh(ucfirst($a['account_type']))?></td><td>Rs <?=number_format($v,2)?></td></tr><?php endforeach;?><tr><th colspan="2">Current Period Profit / (Loss)</th><th>Rs <?=number_format($sum['income']-$sum['expense'],2)?></th></tr><tr><th colspan="2">Assets</th><th>Rs <?=number_format($sum['asset'],2)?></th></tr><tr><th colspan="2">Liabilities + Equity + Current Profit</th><th>Rs <?=number_format($sum['liability']+$sum['equity']+$sum['income']-$sum['expense'],2)?></th></tr></table></div>
 <div class="box scroll"><h2>Recent Posted Entries</h2><table><tr><th>Entry No.</th><th>Date</th><th>Description</th><th>Debit</th><th>Credit</th></tr><?php foreach($entries as $e):?><tr><td><?=eh($e['entry_no'])?></td><td><?=eh($e['entry_date'])?></td><td><?=eh($e['description'])?></td><td>Rs <?=number_format((float)$e['debit'],2)?></td><td>Rs <?=number_format((float)$e['credit'],2)?></td></tr><?php endforeach;?></table></div>
-<p class="muted">Important: figures include only entries posted through this accounting module. Existing cashbook, old expenses, opening stock, customer dues and supplier balances have not been migrated or reconciled. Do not treat these reports as complete financial statements until opening balances are entered and reconciled.</p></main></body></html>
+<p class="muted">New payments and expenses from Manager Accounts are posted here automatically. Historical cashbook entries are not imported, as they may duplicate entries already posted in the ledger. Opening stock, customer dues and supplier balances still need reconciliation before these figures are treated as complete financial statements.</p></main></body></html>
