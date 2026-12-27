@@ -243,7 +243,10 @@ final class MSS_Shared_API {
         }
 
         $user = wp_get_current_user();
-        if (!user_can($user, 'manage_repair_jobs') && !user_can($user, 'administrator')) {
+        $roles = array_map('strval', (array) ($user->roles ?? array()));
+        if (!in_array('administrator', $roles, true)
+            && !user_can($user, 'manage_options')
+            && !user_can($user, 'manage_repair_jobs')) {
             return new WP_Error('mss_manager_only', 'Is API endpoint ke liye Manager permission zaroori hai.', array('status' => 403));
         }
         return true;
