@@ -131,11 +131,11 @@ ALTER TABLE payment_allocations
 -- 2. Post a supplier bill: Dr Inventory (1300) for stocked parts and/or expense;
 --    Cr Accounts Payable (2100, supplier_id). Increase parts.stock and insert
 --    stock_movements in the SAME transaction for inventory lines.
--- 3. Customer receipt: Dr cash/bank/wallet; Cr A/R (1200, customer_id).
---    Supplier payment: Dr A/P (2100, supplier_id); Cr cash/bank/wallet.
--- 4. Allocation rows link an existing receipt/payment to one or more open invoices
---    or supplier bills. Never allocate more than the unallocated payment or bill
---    balance. Do not create a second journal entry when allocating.
+-- 3. Customer receipt: Dr cash/bank/wallet; Cr Customer Advances (2200, customer_id).
+--    Supplier payment: Dr Supplier Advances (1400, supplier_id); Cr cash/bank/wallet.
+-- 4. Allocation links the payment to an open invoice/bill and posts only the
+--    reclassification: customer Dr 2200 / Cr 1200; supplier Dr 2100 / Cr 1400.
+--    Never re-post the cash receipt/payment. Cap allocations at available balances.
 -- 5. Do not post quotations as invoices automatically. Only issue an invoice
 --    after the service/sale has actually been delivered and approved.
 -- 6. Use one DB transaction for each business event; enforce idempotency and
