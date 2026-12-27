@@ -24,6 +24,10 @@ function hasColumn(PDO $db, string $table, string $column): bool {
     $q=$db->prepare('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?');
     $q->execute([$table,$column]); return (int)$q->fetchColumn()===1;
 }
+function hasUniqueSourceIndex(PDO $db): bool {
+    $q=$db->query("SELECT index_name FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='journal_entries' AND non_unique=0 GROUP BY index_name HAVING GROUP_CONCAT(column_name ORDER BY seq_in_index SEPARATOR ',')='source_type,source_id'");
+    return (bool)$q->fetchColumn();
+}
 function hasTable(PDO $db, string $table): bool {
     $q=$db->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?');
     $q->execute([$table]); return (int)$q->fetchColumn()===1;
@@ -46,6 +50,7 @@ foreach ($databases as $database) {
         ['journal_entries','reverses_entry_id']
     ] as [$table,$column]) expect(hasColumn($db,$table,$column), "{$database}: {$table}.{$column} exists");
 
+    expect(hasUniqueSourceIndex($db), "{$database}: journal source type/id has a unique idempotency key");
     $triggerCount=(int)$db->query("SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema=DATABASE() AND trigger_name LIKE 'trg_journal_%'")->fetchColumn();
     expect($triggerCount===5, "{$database}: all five posted-journal immutability triggers exist");
 
@@ -68,7 +73,7 @@ foreach ($databases as $database) {
     $payment=(int)$db->lastInsertId();
     $account=(int)$db->query("SELECT id FROM chart_of_accounts WHERE account_code='1200'")->fetchColumn();
     $entryNo='CI-'.str_replace('_','-',$database);
-    $q=$db->prepare("INSERT INTO journal_entries(entry_no,entry_date,period_id,description,status,created_by) VALUES(?,?,?,'CI draft','draft',?)");
+    $q=$db->prepare("INSERT INTO journal_entries(entry_no,entry_date,period_id,description,source_type,source_id,status,created_by) VALUES(?,?,?,'CI draft','ci_test',77,'draft',?)");
     $q->execute([$entryNo,'2026-12-27',$period,$uid]);
     $entry=(int)$db->lastInsertId();
     $line=$db->prepare('INSERT INTO journal_lines(journal_entry_id,line_no,account_id,description,customer_id,supplier_id,debit,credit) VALUES(?,1,?,?,?,?,100,0)');
@@ -84,6 +89,13 @@ foreach ($databases as $database) {
     $db->exec("INSERT INTO supplier_bill_items(supplier_bill_id,part_id,description,quantity,unit_cost,line_total) VALUES({$bill},{$part},'CI part',2,50,100)");
     $db->exec("INSERT INTO payment_allocations(payment_id,invoice_id,supplier_bill_id,allocated_amount,created_by) VALUES({$payment},{$invoice},{$bill},50,{$uid})");
     expect((int)$db->query("SELECT COUNT(*) FROM payment_allocations WHERE invoice_id={$invoice} AND supplier_bill_id={$bill}")->fetchColumn()===1, "{$database}: invoice and supplier bill payment allocations accept valid references");
+
+    $duplicateSourceBlocked=false;
+    try {
+        $q=$db->prepare("INSERT INTO journal_entries(entry_no,entry_date,period_id,description,source_type,source_id,status,created_by) VALUES(?,?,?,'duplicate source','ci_test',77,'draft',?)");
+        $q->execute(['CI-DUP-'.str_replace('_','-',$database),'2026-12-27',$period,$uid]);
+    } catch(PDOException $e) { $duplicateSourceBlocked=true; }
+    expect($duplicateSourceBlocked, "{$database}: duplicate source event cannot post a second journal entry");
 
     $db->exec("UPDATE journal_entries SET status='posted',posted_by={$uid},posted_at=NOW() WHERE id={$entry}");
     $blockedUpdate=false;
