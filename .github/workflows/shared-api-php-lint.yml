@@ -7,6 +7,7 @@ on:
     paths:
       - 'wordpress-api/mehran-shared-api/**/*.php'
       - 'web-app/lib/**/*.php'
+      - 'web-app/index.php'
       - '.github/workflows/shared-api-php-lint.yml'
   pull_request:
     branches:
@@ -26,3 +27,4 @@ jobs:
       - name: Lint shared API plugin and Manager client
         run: |
           find wordpress-api/mehran-shared-api web-app/lib -name '*.php' -print0 | xargs -0 -n1 php -l
+          php -l web-app/index.php
