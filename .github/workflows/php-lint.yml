@@ -5,6 +5,7 @@ on:
     branches:
       - approved-design-reference
     paths:
+      - "web-app/*.php"
       - "web-app/**/*.php"
       - "scripts/check-manager-invariants.php"
       - ".github/workflows/php-lint.yml"
