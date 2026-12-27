@@ -16,7 +16,7 @@ The standalone Manager must become an HTTPS client of the canonical WordPress AP
 - HTTPS certificate verification, bounded timeouts, JSON responses, and no redirects;
 - no database credentials and no local database connection.
 
-The Manager's `Website Data` tab now accepts a separate WordPress staff login. It stores the bearer token only in the server-side PHP session and displays the first 30 repair jobs and quotations in read-only tables. The token is never placed in HTML, JavaScript, a browser-readable cookie, logs, or browser URLs. The existing local Manager login remains unchanged.
+The Manager's `Website Data` tab now accepts a separate WordPress staff login. It stores the bearer token only in the server-side PHP session and displays read-only repair jobs, quotations, customers and customer service requests from the website. The token is never placed in HTML, JavaScript, a browser-readable cookie, logs, or browser URLs. The existing local Manager login remains unchanged.
 
 ## Required next integration steps
 
@@ -33,10 +33,13 @@ The Manager's `Website Data` tab now accepts a separate WordPress staff login. I
 Available in the companion WordPress plugin on the feature branch:
 - staff login/profile/logout;
 - manager read-only jobs;
-- manager read-only quotations.
+- manager read-only quotations;
+- manager read-only customers;
+- manager read-only customer equipment/service requests.
 
 Not yet available:
 - create/update bookings or jobs;
+- approve/reject customer service requests;
 - technician-scoped job routes;
 - customer registration/login or customer-owned records;
 - quotation create/approve/reject/PDF operations;
