@@ -73,6 +73,18 @@ final class MSS_Shared_API {
             'callback' => array(__CLASS__, 'staff_logout'),
             'permission_callback' => array(__CLASS__, 'require_staff'),
         ));
+
+        register_rest_route(self::REST_NS, '/manager/jobs', array(
+            'methods' => WP_REST_Server::READABLE,
+            'callback' => array(__CLASS__, 'manager_jobs'),
+            'permission_callback' => array(__CLASS__, 'require_manager'),
+            'args' => array(
+                'page' => array('default' => 1, 'sanitize_callback' => 'absint'),
+                'per_page' => array('default' => 20, 'sanitize_callback' => 'absint'),
+                'status' => array('default' => '', 'sanitize_callback' => 'sanitize_text_field'),
+                'search' => array('default' => '', 'sanitize_callback' => 'sanitize_text_field'),
+            ),
+        ));
     }
 
     public static function health() {
@@ -94,24 +106,12 @@ final class MSS_Shared_API {
         }
 
         $roles = array_map('strval', (array) ($user->roles ?? array()));
-        $staff_roles = array(
-            'administrator',
-            'repair_manager',
-            'mrm_technician',
-            'mrm_staff',
-            'mrm_cashier',
-            'mrm_inventory',
-        );
-
-        foreach ($staff_roles as $role) {
-            if (in_array($role, $roles, true)) {
-                return true;
-            }
-        }
-
-        return user_can($user, 'manage_repair_jobs')
-            || user_can($user, 'mrm_view_jobs')
-            || user_can($user, 'mrm_edit_jobs');
+        // Match the live Repair Manager access gates. Do not grant tokens
+        // merely because an account has a role slug that the live plugin
+        // does not currently authorize for job access.
+        return in_array('administrator', $roles, true)
+            || user_can($user, 'manage_repair_jobs')
+            || user_can($user, 'mrm_view_jobs');
     }
 
     private static function rate_limit_key($login) {
@@ -221,6 +221,73 @@ final class MSS_Shared_API {
         wp_set_current_user((int) $user->ID);
         $request->set_param('_mss_token_row_id', (int) $row->id);
         return true;
+    }
+
+    public static function require_manager($request) {
+        $auth = self::require_staff($request);
+        if (is_wp_error($auth)) {
+            return $auth;
+        }
+
+        $user = wp_get_current_user();
+        if (!user_can($user, 'manage_repair_jobs') && !user_can($user, 'administrator')) {
+            return new WP_Error('mss_manager_only', 'Is API endpoint ke liye Manager permission zaroori hai.', array('status' => 403));
+        }
+        return true;
+    }
+
+    public static function manager_jobs($request) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'mrm_jobs';
+        $page = max(1, (int) $request->get_param('page'));
+        $per_page = min(50, max(1, (int) $request->get_param('per_page')));
+        $offset = ($page - 1) * $per_page;
+        $status = (string) $request->get_param('status');
+        $search = trim((string) $request->get_param('search'));
+
+        $where = array('1=1');
+        $values = array();
+        if ($status !== '') {
+            $where[] = 'status = %s';
+            $values[] = $status;
+        }
+        if ($search !== '') {
+            $like = '%' . $wpdb->esc_like($search) . '%';
+            $where[] = '(job_number LIKE %s OR customer_name LIKE %s OR customer_phone LIKE %s)';
+            $values[] = $like;
+            $values[] = $like;
+            $values[] = $like;
+        }
+        $where_sql = implode(' AND ', $where);
+
+        $count_sql = "SELECT COUNT(*) FROM $table WHERE $where_sql";
+        $total = (int) $wpdb->get_var($values
+            ? $wpdb->prepare($count_sql, $values)
+            : $count_sql);
+
+        $select_sql = "SELECT id, job_number, customer_name, customer_phone, customer_address,
+            device_type, brand_model, serial_number, problem, status, final_charges,
+            payment_status, received_date, received_time, estimated_delivery,
+            estimated_delivery_time, created_at, updated_at, assigned_to, priority
+            FROM $table WHERE $where_sql ORDER BY id DESC LIMIT %d OFFSET %d";
+        $query_values = $values;
+        $query_values[] = $per_page;
+        $query_values[] = $offset;
+        $rows = $wpdb->get_results($wpdb->prepare($select_sql, $query_values), ARRAY_A);
+
+        if (!is_array($rows)) {
+            return new WP_Error('mss_jobs_query_failed', 'Jobs data read nahi ho saka.', array('status' => 500));
+        }
+
+        return new WP_REST_Response(array(
+            'items' => $rows,
+            'pagination' => array(
+                'page' => $page,
+                'per_page' => $per_page,
+                'total' => $total,
+                'total_pages' => (int) ceil($total / $per_page),
+            ),
+        ), 200);
     }
 
     public static function staff_me($request) {
