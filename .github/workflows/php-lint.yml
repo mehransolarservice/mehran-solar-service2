@@ -10,7 +10,7 @@ on:
       - ".github/workflows/php-lint.yml"
   pull_request:
     branches:
-      - approved-design-reference
+      - main
     paths:
       - "web-app/**/*.php"
       - "scripts/check-manager-invariants.php"
