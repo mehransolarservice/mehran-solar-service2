@@ -39,3 +39,6 @@ jobs:
           grep -q 'the_content' wordpress-theme/mehran-custom/page.php
           grep -q 'wp_head' wordpress-theme/mehran-custom/header.php
           grep -q 'wp_footer' wordpress-theme/mehran-custom/footer.php
+          grep -q 'mss-no-results' wordpress-theme/mehran-custom/assets/css/main.css
+          grep -q 'prefers-reduced-motion' wordpress-theme/mehran-custom/assets/css/main.css
+          grep -q ':focus-visible' wordpress-theme/mehran-custom/assets/css/main.css
