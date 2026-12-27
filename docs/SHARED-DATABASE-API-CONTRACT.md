@@ -131,3 +131,12 @@ Added read-only `GET /wp-json/mss/v1/manager/jobs`:
 This is deliberately a narrow manager-only first data endpoint. Do not open technician or customer job access until their record-level ownership/assignment rules are verified and tested. No quote, payment, stock, or mutation endpoints have been added.
 
 The companion plugin PHP lint workflow is configured to run on the feature branch. Its last recorded run validated the earlier staff-auth-only code; the new jobs endpoint was committed after that run and still requires a fresh successful lint run and WordPress staging integration tests.
+
+
+## Implementation milestone 3: quotation read API
+
+Added read-only `GET /wp-json/mss/v1/manager/quotes` on the feature branch. It reads the existing `{wp_prefix}msc_quotes` table and supports page/per_page (capped at 50), exact status filter, and search over quote number, customer name, and phone. It returns saved quote details as a decoded `quote_details` object while omitting server filesystem path keys from the response only. The stored `quote_json`, historical total, status and rates are not changed.
+
+Authorization is limited to Administrator, `manage_repair_jobs`, or `msc_manage_quotes`. The staff token allowlist includes `msc_manage_quotes` so a quote-only authorized staff account can authenticate, while repair-job listing still requires `manage_repair_jobs` / Administrator. The calculator-only role is still explicitly excluded from API staff login.
+
+No quote create/update/approve/reject/PDF-download route has been exposed. Those require mapping the existing calculator plugin's nonce/capability workflow, PDF access controls, and customer ownership. No live data or configuration has been modified.
