@@ -18,12 +18,12 @@ SET @ddl = (SELECT IF(COUNT(*)=0,
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 SET @ddl = (SELECT IF(COUNT(*)=0,
- 'ALTER TABLE journal_lines ADD INDEX idx_journal_line_customer_account (customer_id, account_id)',
- 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='journal_lines' AND index_name='idx_journal_line_customer_account');
+ 'ALTER TABLE journal_lines ADD INDEX idx_journal_line_customer (customer_id, account_id)',
+ 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='journal_lines' AND index_name='idx_journal_line_customer');
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SET @ddl = (SELECT IF(COUNT(*)=0,
- 'ALTER TABLE journal_lines ADD INDEX idx_journal_line_supplier_account (supplier_id, account_id)',
- 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='journal_lines' AND index_name='idx_journal_line_supplier_account');
+ 'ALTER TABLE journal_lines ADD INDEX idx_journal_line_supplier (supplier_id, account_id)',
+ 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='journal_lines' AND index_name='idx_journal_line_supplier');
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SET @ddl = (SELECT IF(COUNT(*)=0,
  'ALTER TABLE payments ADD INDEX idx_payments_supplier_date (supplier_id, paid_on)',
@@ -31,12 +31,12 @@ SET @ddl = (SELECT IF(COUNT(*)=0,
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 SET @ddl = (SELECT IF(COUNT(*)=0,
- 'ALTER TABLE journal_lines ADD CONSTRAINT fk_journal_line_customer_party FOREIGN KEY (customer_id) REFERENCES customers(id)',
- 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='journal_lines' AND constraint_name='fk_journal_line_customer_party');
+ 'ALTER TABLE journal_lines ADD CONSTRAINT fk_journal_line_customer FOREIGN KEY (customer_id) REFERENCES customers(id)',
+ 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='journal_lines' AND constraint_name='fk_journal_line_customer');
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SET @ddl = (SELECT IF(COUNT(*)=0,
- 'ALTER TABLE journal_lines ADD CONSTRAINT fk_journal_line_supplier_party FOREIGN KEY (supplier_id) REFERENCES suppliers(id)',
- 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='journal_lines' AND constraint_name='fk_journal_line_supplier_party');
+ 'ALTER TABLE journal_lines ADD CONSTRAINT fk_journal_line_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers(id)',
+ 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='journal_lines' AND constraint_name='fk_journal_line_supplier');
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SET @ddl = (SELECT IF(COUNT(*)=0,
  'ALTER TABLE payments ADD CONSTRAINT fk_payments_supplier_party FOREIGN KEY (supplier_id) REFERENCES suppliers(id)',
