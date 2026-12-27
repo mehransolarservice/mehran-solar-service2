@@ -1,30 +1,31 @@
-# Migration 003 — Customer / supplier sub-ledgers and purchases
+# Migration 003 — Customer and supplier balances
 
 ## Order
-1. Back up the target database.
-2. Apply migration 001.
-3. Apply migration 002.
-4. Test migration 003 on a separate database copy with the same MySQL version as Hostinger.
+1. Back up the database and create a separate test copy.
+2. Apply migration 001 (suppliers and stock movement foundation).
+3. Apply migration 002 (double-entry ledger and payment allocation base).
+4. Apply migration 003 on the test copy, using the same MySQL version as Hostinger.
 
 This migration is additive. It is not called by the app and has not been applied to any database.
 
 ## What it adds
-- Supplier association and optional journal link on existing payment records.
-- Customer/supplier dimensions and purchase association on payment allocations.
-- Supplier purchase headers and item snapshots.
-- A unique link from each received purchase item to its stock movement, preventing duplicate stock receipt for that item.
+- Customer and supplier dimensions on journal lines, safely adding them if the existing PHP-created ledger tables do not have them.
+- Supplier association on existing payments.
+- Customer sales invoices and invoice item snapshots.
+- Supplier bills and supplier bill item snapshots.
+- Links from payment allocations to invoices and supplier bills.
 
-## Required application rules before enabling the screens
-- Use transactions and row locks when receiving purchases or allocating payments.
-- Never allow total allocations to exceed the source payment amount.
-- Validate allocation party matches the payment kind and selected customer/supplier.
-- A purchase can be received only once; reject changes after receipt. Correct with a documented return/adjustment.
-- On receipt, update part stock, create stock movement, and post Dr Inventory / Cr Accounts Payable in one transaction.
-- Supplier payments post Dr Accounts Payable / Cr Cash, Bank or Wallet.
-- Customer receipts post Dr Cash, Bank or Wallet / Cr Accounts Receivable. Allocate against customer invoices/jobs without recognizing income again.
-- Store customer_id or supplier_id on the relevant receivable/payable journal line.
-- Unallocated amounts must remain visible as unapplied receipts/payments.
-- Do not migrate old cashbook entries, supplier balances, stock quantities or customer dues until opening balances are reconciled.
+## Accounting rules in the application
+- A quotation is an estimate, not a receivable. Issue an invoice only after the repair, installation or product has actually been supplied.
+- Customer invoice: Dr Accounts Receivable (1200, tagged with customer); Cr the selected income account.
+- Customer receipt: Dr cash/bank/wallet; Cr Accounts Receivable (1200, tagged with customer).
+- Supplier bill for parts: Dr Inventory (1300); supplier bill for non-stock expense: Dr General Operating Expenses (5900); both credit Accounts Payable (2100, tagged with supplier).
+- Supplier payment: Dr Accounts Payable (2100, tagged with supplier); Cr cash/bank/wallet.
+- Allocate receipts/payments to the matching invoices/bills. Allocation does not create a second journal entry and must not exceed the available payment or outstanding bill/invoice balance.
+- When a supplier bill contains a selected inventory part, update part stock and create a stock movement in the same database transaction as the bill and journal.
+- Use transactions, row locks and source idempotency. Posted journals must be corrected by reversal, not edited/deleted.
 
-## Important
-The current accounting page does not yet implement these workflows. This SQL file alone does not create a working supplier or customer ledger UI. No production database or live app has been changed.
+## Limitations
+- No historic cashbook, expense, customer balance, supplier balance or opening stock data is imported.
+- The old cashbook form is not automatically converted to this double-entry ledger.
+- No SQL has been run against production. Test the migration and application on a database copy before any deployment.
