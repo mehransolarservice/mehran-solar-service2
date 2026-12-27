@@ -185,7 +185,15 @@ if (!class_exists('MRM_App_Shell', false)) {
             $total = self::count_rows($jobs);
             $active = self::count_rows($jobs, "status NOT IN ('Ready','Delivered','Delivered - Credit','Delivered - Free','Return')");
             $ready = self::count_rows($jobs, "status = 'Ready'");
-            $today = self::count_rows($jobs, $wpdb->prepare('received_date = %s', function_exists('mrm_today') ? mrm_today() : current_time('Y-m-d')));
+            $today = 0;
+            if (self::table_exists($jobs)) {
+                $today = (int) $wpdb->get_var(
+                    $wpdb->prepare(
+                        "SELECT COUNT(*) FROM {$jobs} WHERE received_date = %s",
+                        function_exists('mrm_today') ? mrm_today() : current_time('Y-m-d')
+                    )
+                );
+            }
             $pending_requests = self::count_rows($requests, "status = 'Pending'");
             $parts = self::count_rows($inventory);
             $can_finance = function_exists('mrm_can_manage_payments') && mrm_can_manage_payments();
