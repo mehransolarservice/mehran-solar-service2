@@ -43,6 +43,8 @@ SET @ddl = (SELECT IF(COUNT(*)=0,
  'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='payments' AND constraint_name='fk_payments_supplier_party');
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
+INSERT IGNORE INTO chart_of_accounts(account_code,account_name,account_type,normal_balance) VALUES('1400','Supplier Advances','asset','debit');
+
 CREATE TABLE IF NOT EXISTS sales_invoices (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   invoice_no VARCHAR(40) NOT NULL UNIQUE,
