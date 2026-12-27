@@ -89,3 +89,24 @@ Safety: this discovery was read-only. No live plugin file, database row, databas
 A read-only inspection of the live Solar Calculator plugin source confirms that quotations are stored in the same WordPress database in `$wpdb->prefix . 'msc_quotes'`. The inspected schema includes: `id`, `created_at`, `quote_number`, `customer_name`, `phone`, `email`, `area`, `system_type`, `capacity_kw`, `estimated_total`, `quote_json`, `notes`, `status`, `admin_note`, and `status_updated`. The plugin assigns serials in the `MSS-00001` format based on existing IDs when blank.
 
 The API must preserve the complete `quote_json` payload and historical totals/rates; it must not recalculate or overwrite old quotations when current catalogue prices change. Customer ownership/authorization for quote reads and decisions still needs to be mapped before exposing these records through an API.
+
+
+## API implementation milestone 1 (feature branch only)
+
+A standalone companion plugin scaffold now exists at `wordpress-api/mehran-shared-api/` on `feature/shared-database-api`. It does not modify the existing 16.9.25 Repair Manager plugin.
+
+Implemented routes:
+- `GET /wp-json/mss/v1/health`
+- `POST /wp-json/mss/v1/staff/login`
+- `GET /wp-json/mss/v1/staff/me`
+- `POST /wp-json/mss/v1/staff/logout`
+
+Staff login authenticates against existing WordPress staff users via `wp_authenticate()`, checks the existing Repair Manager staff role/capability allowlist, and excludes calculator-only users. It issues a random seven-day Bearer token and stores only its SHA-256 hash in a new prefixed table `{wp_prefix}mss_api_tokens`. Login attempts are throttled per login/IP. Logout revokes the token. The API returns only basic staff identity and role slugs.
+
+The live plugin's customer account table schema was inspected: `wp_mrm_customers` contains username, name, phone, phone_key, address, email and timestamps, but no password/hash column. Existing customer login verifies username + mobile number. This is not sufficient to issue durable app/API credentials safely. Therefore customer API login is intentionally not implemented until a password/verified-email enrollment and recovery design is agreed and tested.
+
+No jobs, customer records, quotations, inventory, payments or finance routes are exposed in milestone 1. These require complete ownership and permission mapping, especially technician job scoping and customer-to-job/quote ownership. The standalone Manager remains on its separate DB until it is refactored into an API client; it must not be pointed directly at the WordPress DB.
+
+A GitHub Actions PHP lint workflow was added. First run failed because the external setup-php action could not be resolved; workflow was changed to use the runner's installed PHP. The subsequent run completed the PHP availability and lint steps successfully. This is syntax validation only, not WordPress runtime/security acceptance.
+
+All changes are isolated to the Manager repository feature branch. Nothing has been installed on staging or production, and no live database/configuration was changed.
