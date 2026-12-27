@@ -1,6 +1,6 @@
 # Manager Shared API client
 
-Status: client foundation only; not wired into the Manager screens and not deployed.
+Status: read-only Website Data screen wired on the feature branch; not deployed.
 
 ## Purpose
 
@@ -16,13 +16,13 @@ The standalone Manager must become an HTTPS client of the canonical WordPress AP
 - HTTPS certificate verification, bounded timeouts, JSON responses, and no redirects;
 - no database credentials and no local database connection.
 
-The class currently keeps the bearer token private. Before wiring login into the UI, add a narrowly scoped token handoff to server-side PHP session code. Store it only in the server-side session. Never put it in HTML, JavaScript, cookies readable by JavaScript, logs, or browser URLs.
+The Manager's `Website Data` tab now accepts a separate WordPress staff login. It stores the bearer token only in the server-side PHP session and displays the first 30 repair jobs and quotations in read-only tables. The token is never placed in HTML, JavaScript, a browser-readable cookie, logs, or browser URLs. The existing local Manager login remains unchanged.
 
 ## Required next integration steps
 
 1. Replace Manager's local email/password authentication only after an owner-approved mapping of current Manager staff to WordPress staff accounts. Do not silently create, reset, or delete accounts.
 2. Store the API bearer token only in the server-side PHP session; regenerate the session after successful login and clear/revoke the token on logout.
-3. Replace the local jobs and quotations data reads with API calls. Do not show local empty tables as though they are canonical records.
+3. The new Website Data tab reads canonical jobs and quotations from the API. Existing local Manager tabs still read their standalone database and must not be treated as synchronized yet.
 4. Keep the existing UI screens while changing their data layer. Keep the local database configured only for a controlled transition/rollback; do not write new operational records to it once the shared API cutover occurs.
 5. Do not enable technician job access until assignment rules are mapped and enforced server-side.
 6. Do not enable customer login or booking writes until secure customer identity, ownership, validation, rate limits and audit logging are implemented.
@@ -44,4 +44,4 @@ Not yet available:
 
 ## Safety boundary
 
-This is a code-only feature-branch change. It is not connected to the live Manager app, not installed in WordPress, and does not change any live data or credentials. The current standalone Manager remains on its existing separate database until the full API integration and staging acceptance are complete.
+This is a code-only feature-branch change. It is not deployed to the live Manager app, and the companion API plugin is not installed on WordPress. It does not change any live data or credentials. The existing Manager operational tabs remain on their existing separate database; only the new Website Data tab reads the WordPress API. A full shared-data cutover still requires write endpoints, role/ownership mapping, staging acceptance, backup and an approved deployment.
