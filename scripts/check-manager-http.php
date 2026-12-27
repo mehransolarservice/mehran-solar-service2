@@ -120,7 +120,6 @@ $login = requestPage($base . '/', $techCookie, [
     'password'=>'CI-Tech-Password-2026!'
 ]);
 expect(in_array($login['status'],[302,303],true), 'technician credentials authenticate');
-$techDash = requestPage($base . '/', $techCookie . '.unused');
 $techDash = requestPage($base . '/', $techCookie);
 expect($techDash['status'] === 200 && str_contains($techDash['body'], 'CI Test Customer'), 'technician dashboard displays assigned customer job');
 $forbidden = requestPage($base . '/accounting.php', $techCookie);
