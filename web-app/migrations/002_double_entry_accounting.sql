@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS journal_entries (
  created_by INT NULL, posted_by INT NULL, posted_at DATETIME NULL,
  reverses_entry_id BIGINT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  UNIQUE KEY uq_journal_entry_no (entry_no), UNIQUE KEY uq_journal_reversal (reverses_entry_id),
- INDEX idx_journal_date_status (entry_date,status), INDEX idx_journal_source (source_type,source_id),
+ INDEX idx_journal_date_status (entry_date,status), UNIQUE KEY uq_journal_source (source_type,source_id),
  INDEX idx_journal_period (period_id,status),
  CONSTRAINT fk_journal_period FOREIGN KEY (period_id) REFERENCES accounting_periods(id),
  CONSTRAINT fk_journal_creator FOREIGN KEY (created_by) REFERENCES users(id),
@@ -78,6 +78,17 @@ CREATE TABLE IF NOT EXISTS journal_entries (
 SET @ddl = (SELECT IF(COUNT(*)=0,
  'ALTER TABLE journal_entries ADD COLUMN reverses_entry_id BIGINT NULL',
  'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='journal_entries' AND column_name='reverses_entry_id');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+-- A source event can create at most one journal entry. Preserve the unique
+-- composite key already present in the existing PHP runtime schema.
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_entries ADD UNIQUE KEY uq_journal_source (source_type,source_id)',
+ 'SELECT 1') FROM (
+   SELECT index_name FROM information_schema.statistics
+   WHERE table_schema=DATABASE() AND table_name='journal_entries' AND non_unique=0
+   GROUP BY index_name
+   HAVING GROUP_CONCAT(column_name ORDER BY seq_in_index SEPARATOR ',')='source_type,source_id'
+ ) AS source_indexes);
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SET @ddl = (SELECT IF(COUNT(*)=0,
  'ALTER TABLE journal_entries ADD UNIQUE KEY uq_journal_reversal (reverses_entry_id)',
