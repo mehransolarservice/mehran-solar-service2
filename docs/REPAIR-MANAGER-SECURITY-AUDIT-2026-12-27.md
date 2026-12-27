@@ -69,3 +69,26 @@ Do not apply a two-line display-name patch as the complete fix. Before enabling 
 The technician workspace and staff API must remain disabled until the above controls pass staging tests. A static PHP lint pass is not proof of runtime authorization safety.
 
 The earlier display-name-only code sketch in `SECURITY-HARDENING.md` is not a complete remediation and must not be used alone.
+
+
+## Additional source-path verification
+
+A second read-only pass confirmed the following implementation details:
+
+- The jobs table is created with `assigned_to varchar(100)` only; the observed schema has no `assigned_user_id` field.
+- The legacy `mrm_maybe_upgrade_db()` migration is gated by the single `mrm_schema_version` option and currently returns early at schema version 15.0.0. A new ownership migration must use a higher, separately tracked version and be idempotent; it must not rerun the existing token-normalization work on every request.
+- The job-save routine accepts the free-text `assigned_to` field from the submitted form. For technician accounts it overwrites that label with the current display name, but does not persist a WordPress user ID. This confirms that a display-name comparison cannot provide reliable ownership.
+- The customer search endpoint fetches candidates from the full jobs table. Customer-history builds its response HTML and embeds extensive row fields before any per-job ownership check; authorization must be applied in SQL before rows are selected, not merely after rendering.
+- The dashboard print path and the early print handler both rely on `mrm_user_can_access_job()`. Correcting that one helper is necessary but not sufficient because customer search/history and aggregate/report queries are separate paths.
+- The registration-request review handler creates a job and links it to the original request. Any future assignment migration must preserve this existing linked-job workflow and must not create a parallel request-to-job conversion path.
+- CSV export is currently restricted to full managers. That gate must remain independent from technician job ownership and must not be weakened by the new assignment capability.
+
+## Safer migration and assignment sequence
+
+1. Add nullable unsigned bigint `assigned_user_id` to the existing `mrm_jobs` table using a versioned, idempotent migration. Keep `assigned_to` unchanged.
+2. Do not automatically map legacy names to users when a name is ambiguous. Provide a manager-only reconciliation screen that shows unresolved legacy labels and lets a manager explicitly select a WordPress user.
+3. Update the manager job form to save both the selected user ID and a display label derived from that WordPress user. Keep the custom free-text assignment option display-only until a real user is selected.
+4. For technician edits, preserve the existing `assigned_user_id` and `assigned_to` values from the database; ignore any posted assignment fields. A technician must never be able to reassign a job by changing POST data.
+5. Add a central helper that accepts a loaded job row and compares `assigned_user_id` with `get_current_user_id()`. Unknown IDs and unassigned jobs are denied to technicians by default.
+6. Apply SQL scoping to list, customer search/history, notifications, dashboard totals, and all job-related aggregate queries. Keep manager-wide reports and exports behind their original dedicated capabilities.
+7. Keep technician frontend/API access disabled until the complete handler inventory and staging test matrix pass.
