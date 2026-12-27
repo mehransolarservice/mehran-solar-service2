@@ -85,6 +85,18 @@ final class MSS_Shared_API {
                 'search' => array('default' => '', 'sanitize_callback' => 'sanitize_text_field'),
             ),
         ));
+
+        register_rest_route(self::REST_NS, '/manager/quotes', array(
+            'methods' => WP_REST_Server::READABLE,
+            'callback' => array(__CLASS__, 'manager_quotes'),
+            'permission_callback' => array(__CLASS__, 'require_quote_manager'),
+            'args' => array(
+                'page' => array('default' => 1, 'sanitize_callback' => 'absint'),
+                'per_page' => array('default' => 20, 'sanitize_callback' => 'absint'),
+                'status' => array('default' => '', 'sanitize_callback' => 'sanitize_text_field'),
+                'search' => array('default' => '', 'sanitize_callback' => 'sanitize_text_field'),
+            ),
+        ));
     }
 
     public static function health() {
@@ -234,6 +246,86 @@ final class MSS_Shared_API {
             return new WP_Error('mss_manager_only', 'Is API endpoint ke liye Manager permission zaroori hai.', array('status' => 403));
         }
         return true;
+    }
+
+    public static function require_quote_manager($request) {
+        $auth = self::require_staff($request);
+        if (is_wp_error($auth)) {
+            return $auth;
+        }
+
+        $user = wp_get_current_user();
+        if (!user_can($user, 'manage_options')
+            && !user_can($user, 'manage_repair_jobs')
+            && !user_can($user, 'msc_manage_quotes')) {
+            return new WP_Error('mss_quotes_forbidden', 'Is API endpoint ke liye quotation management permission zaroori hai.', array('status' => 403));
+        }
+        return true;
+    }
+
+    public static function manager_quotes($request) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'msc_quotes';
+        $page = max(1, (int) $request->get_param('page'));
+        $per_page = min(50, max(1, (int) $request->get_param('per_page')));
+        $offset = ($page - 1) * $per_page;
+        $status = (string) $request->get_param('status');
+        $search = trim((string) $request->get_param('search'));
+
+        $where = array('1=1');
+        $values = array();
+        if ($status !== '') {
+            $where[] = 'status = %s';
+            $values[] = $status;
+        }
+        if ($search !== '') {
+            $like = '%' . $wpdb->esc_like($search) . '%';
+            $where[] = '(quote_number LIKE %s OR customer_name LIKE %s OR phone LIKE %s)';
+            $values[] = $like;
+            $values[] = $like;
+            $values[] = $like;
+        }
+        $where_sql = implode(' AND ', $where);
+        $count_sql = "SELECT COUNT(*) FROM $table WHERE $where_sql";
+        $total = (int) $wpdb->get_var($values
+            ? $wpdb->prepare($count_sql, $values)
+            : $count_sql);
+
+        $select_sql = "SELECT id, created_at, quote_number, customer_name, phone, email,
+            area, system_type, capacity_kw, estimated_total, quote_json, notes, status,
+            admin_note, status_updated FROM $table WHERE $where_sql
+            ORDER BY id DESC LIMIT %d OFFSET %d";
+        $query_values = $values;
+        $query_values[] = $per_page;
+        $query_values[] = $offset;
+        $rows = $wpdb->get_results($wpdb->prepare($select_sql, $query_values), ARRAY_A);
+
+        if (!is_array($rows)) {
+            return new WP_Error('mss_quotes_query_failed', 'Quotations data read nahi ho saka.', array('status' => 500));
+        }
+
+        foreach ($rows as &$row) {
+            $details = json_decode((string) ($row['quote_json'] ?? ''), true);
+            if (!is_array($details)) {
+                $details = array();
+            }
+            // Keep the historical quote payload intact in storage, but do not
+            // send server filesystem paths to mobile/web clients.
+            unset($details['pdf_path'], $details['file_path'], $details['internal_path']);
+            $row['quote_details'] = $details;
+            unset($row['quote_json']);
+        }
+        unset($row);
+
+        return new WP_REST_Response(array(
+            'items' => $rows,
+            'pagination' => array(
+                'page' => $page,
+                'per_page' => $per_page,
+                'total' => $total,
+                'total_pages' => (int) ceil($total / $per_page),
+            ),
+        ), 200);
     }
 
     public static function manager_jobs($request) {
