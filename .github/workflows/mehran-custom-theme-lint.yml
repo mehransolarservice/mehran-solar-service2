@@ -1,0 +1,40 @@
+name: Mehran Custom Theme Checks
+on:
+  push:
+    branches: [feature/shared-database-api]
+    paths:
+      - 'wordpress-theme/mehran-custom/**'
+      - '.github/workflows/mehran-custom-theme-lint.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'wordpress-theme/mehran-custom/**'
+      - '.github/workflows/mehran-custom-theme-lint.yml'
+  workflow_dispatch:
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: none
+      - name: PHP syntax check
+        run: find wordpress-theme/mehran-custom -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Check required theme files
+        run: |
+          test -f wordpress-theme/mehran-custom/style.css
+          test -f wordpress-theme/mehran-custom/functions.php
+          test -f wordpress-theme/mehran-custom/front-page.php
+          test -f wordpress-theme/mehran-custom/assets/css/main.css
+          test -f wordpress-theme/mehran-custom/assets/js/main.js
+      - name: Check responsive and WordPress integration markers
+        run: |
+          grep -q '@media(max-width:800px)' wordpress-theme/mehran-custom/assets/css/main.css
+          grep -q '@media(max-width:520px)' wordpress-theme/mehran-custom/assets/css/main.css
+          grep -q 'wp_nav_menu' wordpress-theme/mehran-custom/header.php
+          grep -q 'the_content' wordpress-theme/mehran-custom/page.php
+          grep -q 'wp_head' wordpress-theme/mehran-custom/header.php
+          grep -q 'wp_footer' wordpress-theme/mehran-custom/footer.php
