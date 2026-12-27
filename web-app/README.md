@@ -36,3 +36,14 @@ Upload `mehran-brand.css`, `mehran-logo.svg`, and `mehran-emblem.svg` together i
 
 ## Important
 This remains an initial working MVP, not a complete production accounting system. Formal double-entry accounting, quotation PDFs/approval workflow, customer portals, file/photo uploads, automated notifications, account deactivation/password reset, and expanded audit/reporting still need implementation and production testing. Back up the database before deployment or upgrades. No lithium battery repair service is offered.
+
+## Shared WordPress records integration (feature branch only)
+
+The `feature/shared-database-api` branch adds a separate **Website Data** tab for local Owner/Manager users. It asks for a second, authorized WordPress staff login and then reads canonical website records over HTTPS:
+- Repair Manager jobs from the existing WordPress `mrm_jobs` table.
+- Solar Calculator quotations from the existing `msc_quotes` table.
+- Repair Manager customers from the existing `mrm_customers` table.
+
+The new tab is read-only. It stores the WordPress API bearer token only in the server-side PHP session. The existing Manager login, local database, and operational tabs remain unchanged; they are not yet synchronized with WordPress. Do not deploy this feature branch as a complete shared-database cutover.
+
+The companion API plugin is in `wordpress-api/mehran-shared-api/` at the repository root. It must be installed and runtime-tested on staging before the Website Data tab can connect. It is not installed on production. Booking creation, job updates, customer login, quote decisions, inventory, billing, payments and expenses still need scoped API endpoints and authorization tests.
