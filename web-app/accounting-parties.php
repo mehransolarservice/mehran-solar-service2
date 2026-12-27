@@ -119,12 +119,12 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    if($amount>$unallocated+0.009)throw new RuntimeException('Allocation payment ke unallocated balance se zyada hai.');
    if($targetType==='invoice'){
     if($pay['kind']!=='income'||empty($pay['customer_id']))throw new RuntimeException('Customer receipt hi invoice ke against allocate ho sakti hai.');
-    $q=$d->prepare('SELECT * FROM sales_invoices WHERE id=? AND customer_id=? AND status='posted' FOR UPDATE');$q->execute([$target,(int)$pay['customer_id']]);$targetRow=$q->fetch();if(!$targetRow)throw new RuntimeException('Invoice is not for this customer.');
+    $q=$d->prepare("SELECT * FROM sales_invoices WHERE id=? AND customer_id=? AND status='posted' FOR UPDATE");$q->execute([$target,(int)$pay['customer_id']]);$targetRow=$q->fetch();if(!$targetRow)throw new RuntimeException('Invoice is not for this customer.');
     $q=$d->prepare('SELECT COALESCE(SUM(pa.allocated_amount),0) FROM payment_allocations pa JOIN payments p ON p.id=pa.payment_id WHERE pa.invoice_id=?');$q->execute([$target]);$outstanding=(float)$targetRow['total']-(float)$q->fetchColumn();if($amount>$outstanding+0.009)throw new RuntimeException('Allocation invoice outstanding se zyada hai.');
     $d->prepare('INSERT INTO payment_allocations(payment_id,invoice_id,allocated_amount,note,created_by) VALUES(?,?,?,?,?)')->execute([$payment,$target,$amount,'Customer receipt allocation',(int)$_SESSION['uid']]);
    }else{
     if($pay['kind']!=='expense'||empty($pay['supplier_id']))throw new RuntimeException('Supplier payment hi supplier bill ke against allocate ho sakti hai.');
-    $q=$d->prepare('SELECT * FROM supplier_bills WHERE id=? AND supplier_id=? AND status='posted' FOR UPDATE');$q->execute([$target,(int)$pay['supplier_id']]);$targetRow=$q->fetch();if(!$targetRow)throw new RuntimeException('Bill is not for this supplier.');
+    $q=$d->prepare("SELECT * FROM supplier_bills WHERE id=? AND supplier_id=? AND status='posted' FOR UPDATE");$q->execute([$target,(int)$pay['supplier_id']]);$targetRow=$q->fetch();if(!$targetRow)throw new RuntimeException('Bill is not for this supplier.');
     $q=$d->prepare('SELECT COALESCE(SUM(pa.allocated_amount),0) FROM payment_allocations pa JOIN payments p ON p.id=pa.payment_id WHERE pa.supplier_bill_id=?');$q->execute([$target]);$outstanding=(float)$targetRow['total']-(float)$q->fetchColumn();if($amount>$outstanding+0.009)throw new RuntimeException('Allocation bill outstanding se zyada hai.');
     $d->prepare('INSERT INTO payment_allocations(payment_id,supplier_bill_id,allocated_amount,note,created_by) VALUES(?,?,?,?,?)')->execute([$payment,$target,$amount,'Supplier payment allocation',(int)$_SESSION['uid']]);
    }
