@@ -36,3 +36,5 @@ jobs:
         run: php -l scripts/check-manager-invariants.php
       - name: Check manager security and quotation invariants
         run: php scripts/check-manager-invariants.php
+
+# Accounting workspace and manager source are linted before review.
