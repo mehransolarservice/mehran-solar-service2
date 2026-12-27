@@ -36,6 +36,8 @@ jobs:
         run: php -l web-app/index.php
       - name: Lint accounting workspace
         run: php -l web-app/accounting.php
+      - name: Lint customer and supplier ledger workspace
+        run: php -l web-app/accounting-parties.php
       - name: Lint invariant test script
         run: php -l scripts/check-manager-invariants.php
       - name: Check manager security and quotation invariants
