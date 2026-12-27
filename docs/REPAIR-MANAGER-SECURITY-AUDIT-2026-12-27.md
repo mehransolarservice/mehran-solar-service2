@@ -1,0 +1,71 @@
+# Repair Manager security audit — 2026-12-27
+
+## Scope and method
+
+Read-only inspection of the live plugin source at:
+
+- `wp-content/plugins/mehran-repair-manager/mehran-repair-manager-pro-.php`
+- Version observed: 16.9.25
+- Source length observed: 10,656 lines
+
+No live files, settings, or database rows were changed during this audit.
+
+## Confirmed findings
+
+### 1. Job ownership is not enforced centrally
+
+At lines 657–665:
+
+- `mrm_jobs_scope_clause()` returns an empty SQL fragment.
+- `mrm_user_can_access_job($job)` returns true for every job whenever the current account is a manager OR technician.
+- Multiple detail, edit, print, AJAX and parts handlers rely on this helper.
+
+Impact: a technician who can reach these handlers can access another technician's job by supplying its ID. The job list query already has a scope hook, but it currently does nothing.
+
+### 2. Customer-wide AJAX endpoints bypass technician assignment scope
+
+At lines 3852–3903, `mrm_search_customer()` searches the complete jobs table and returns customer name, phone and address. At lines 3906–4017, `mrm_get_customer_jobs()` searches all jobs and returns extensive job/customer data, including charges, paid amount, payment status, expense, profit-related fields, serial number, problem, notes and assigned technician. The latter checks only the broad `mrm_can_access_jobs()` capability and does not apply assignment scope or per-row ownership checks.
+
+Impact: fixing only the job detail helper or list SQL would still leave customer search/history as a data disclosure path.
+
+### 3. Dashboard notification queries are unscoped
+
+`mrm_get_admin_notifications()` calls the scope helper, but because it currently returns an empty fragment, overdue and payment notifications are queried across all jobs. The notification dismiss AJAX action is also exposed to users with general job-view capability.
+
+Impact: technician dashboard notifications can disclose cross-assignment job numbers, customer names, statuses and payment reminders unless the notification query is explicitly scoped.
+
+### 4. Existing assignment model is text-based
+
+The `mrm_jobs` table has `assigned_to varchar(100)`. The technician identity helper derives a display name from the WordPress user's display name, falling back to login. There is no durable WordPress user ID stored on the job assignment in the observed schema. A display name can be changed or duplicated, and free-text assignment is not a strong authorization identity.
+
+### 5. Technician role lifecycle is inconsistent
+
+The activation routine removes the `mrm_technician` role, while the authorization helper still detects that role slug or a `mrm_technician` capability. This means the role lifecycle and the authorization model are not aligned. Do not infer that technician authorization is safe merely because the role is removed during activation.
+
+### 6. Existing capability gates are not uniform
+
+The code uses separate gates for job view, edit, payment, inventory, reports and full manager access. Some customer endpoints use only `mrm_can_access_jobs()`; the analytics page checks `manage_repair_jobs`; some payment handlers use payment capability plus job ownership. Any central refactor must preserve these distinct business permissions rather than treating all logged-in staff as equivalent.
+
+## Required implementation design
+
+Do not apply a two-line display-name patch as the complete fix. Before enabling technician access in the new application shell or REST API:
+
+1. Add a durable `assigned_user_id` field through a versioned, additive migration. Preserve the existing `assigned_to` text value for display/backward compatibility.
+2. Add a manager-only assignment control that selects eligible WordPress staff users and writes both `assigned_user_id` and the legacy display label. Do not let a technician assign themselves to arbitrary jobs.
+3. Centralize authorization helpers:
+   - manager: all jobs;
+   - technician: only jobs whose `assigned_user_id` equals the authenticated WordPress user ID;
+   - read-only staff: only the capabilities explicitly granted, with assignment scope where applicable;
+   - unknown/empty identity: deny by default.
+4. Apply the same scope to every query that returns job or customer data, including list, dashboard counts, notifications, customer search/history, exports, reports, print views, job parts and every REST route.
+5. For every direct job-ID operation, load the job and call the centralized ownership check before reading sensitive fields or changing data.
+6. Keep payment, inventory, reporting, export, delete, bulk update and settings actions behind their dedicated capabilities. A job-assignment match alone must never grant these capabilities.
+7. Add automated tests for manager, Technician A, Technician B, read-only staff, empty identity, forged job IDs, customer search/history, notifications, export, print, parts, and all REST methods.
+8. Test on staging with separate WordPress accounts and deliberately assigned sample jobs. Confirm denied responses do not leak record contents.
+9. Preserve existing rows and quote data. Do not create a second jobs/customer system or write to the live database during development.
+
+## Release gate
+
+The technician workspace and staff API must remain disabled until the above controls pass staging tests. A static PHP lint pass is not proof of runtime authorization safety.
+
+The earlier display-name-only code sketch in `SECURITY-HARDENING.md` is not a complete remediation and must not be used alone.
