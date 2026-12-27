@@ -110,3 +110,24 @@ No jobs, customer records, quotations, inventory, payments or finance routes are
 A GitHub Actions PHP lint workflow was added. First run failed because the external setup-php action could not be resolved; workflow was changed to use the runner's installed PHP. The subsequent run completed the PHP availability and lint steps successfully. This is syntax validation only, not WordPress runtime/security acceptance.
 
 All changes are isolated to the Manager repository feature branch. Nothing has been installed on staging or production, and no live database/configuration was changed.
+
+
+## Implementation milestone 2: manager jobs read API
+
+The live Repair Manager source was inspected around its actual access gates. Current access checks are:
+- `mrm_can_access_jobs()`: Administrator, `manage_repair_jobs`, or `mrm_view_jobs`.
+- `mrm_can_manage_all_jobs()`: `manage_repair_jobs` or Administrator.
+- The current source's `mrm_is_technician_only()` checks a legacy role slug/capability, but the role setup code removes/recreates legacy roles and the current job-scope clause is not a reliable technician-specific restriction.
+
+For safety, the companion API staff token allowlist was narrowed to the live job-view capabilities (Administrator, `manage_repair_jobs`, or `mrm_view_jobs`). The first jobs endpoint is further restricted to Administrator / `manage_repair_jobs`, not technician or generic view-only accounts.
+
+Added read-only `GET /wp-json/mss/v1/manager/jobs`:
+- reads the existing `{wp_prefix}mrm_jobs` table only;
+- pagination with page and per_page capped at 50;
+- optional exact status filter and search across job number, customer name, and phone;
+- returns an explicit selected column list; does not expose tracking tokens, expense descriptions, payment notes, or ledger internals;
+- no writes or state changes.
+
+This is deliberately a narrow manager-only first data endpoint. Do not open technician or customer job access until their record-level ownership/assignment rules are verified and tested. No quote, payment, stock, or mutation endpoints have been added.
+
+The companion plugin PHP lint workflow is configured to run on the feature branch. Its last recorded run validated the earlier staff-auth-only code; the new jobs endpoint was committed after that run and still requires a fresh successful lint run and WordPress staging integration tests.
