@@ -1,4 +1,4 @@
-name: Repair Manager plugin PHP lint
+name: Repair Manager plugin checks
 
 on:
   push:
@@ -24,3 +24,5 @@ jobs:
       - name: Lint plugin PHP files
         run: |
           find wordpress-plugin/mehran-repair-manager -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Run app-shell safety checks
+        run: php wordpress-plugin/mehran-repair-manager/tests/test-app-shell-safety.php
