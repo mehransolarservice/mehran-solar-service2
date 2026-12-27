@@ -54,7 +54,7 @@ waitForServer($base);
 if ($mode === 'setup') {
     @unlink($cookie);
     $page = requestPage($base . '/', $cookie);
-    expect($page['status'] === 200 && str_contains($page['body'], 'First Run Setup'), 'first-run setup page is reachable');
+    expect($page['status'] === 200 && str_contains($page['body'], 'First-time secure setup'), 'first-run setup page is reachable');
     $post = [
         '_csrf' => csrf($page['body']),
         'setup' => '1',
