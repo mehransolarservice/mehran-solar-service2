@@ -28,6 +28,7 @@ jobs:
           test -f wordpress-theme/mehran-custom/style.css
           test -f wordpress-theme/mehran-custom/functions.php
           test -f wordpress-theme/mehran-custom/front-page.php
+          test -f wordpress-theme/mehran-custom/search.php
           test -f wordpress-theme/mehran-custom/assets/css/main.css
           test -f wordpress-theme/mehran-custom/assets/js/main.js
       - name: Check responsive and WordPress integration markers
