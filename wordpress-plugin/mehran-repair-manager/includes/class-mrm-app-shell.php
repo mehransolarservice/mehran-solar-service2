@@ -168,7 +168,7 @@ if (!class_exists('MRM_App_Shell', false)) {
         }
 
         public static function render_dashboard(): void {
-            if (!function_exists('mrm_can_access_jobs') || !mrm_can_access_jobs()) {
+            if (!function_exists('mrm_can_manage_all_jobs') || !mrm_can_manage_all_jobs()) {
                 wp_die(esc_html__('You do not have permission to view this workspace.', 'mehran-repair-manager'));
             }
 
