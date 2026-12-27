@@ -74,6 +74,18 @@ final class MSS_Shared_API {
             'permission_callback' => array(__CLASS__, 'require_staff'),
         ));
 
+        register_rest_route(self::REST_NS, '/manager/customer-requests', array(
+            'methods' => WP_REST_Server::READABLE,
+            'callback' => array(__CLASS__, 'manager_customer_requests'),
+            'permission_callback' => array(__CLASS__, 'require_manager'),
+            'args' => array(
+                'page' => array('default' => 1, 'sanitize_callback' => 'absint'),
+                'per_page' => array('default' => 20, 'sanitize_callback' => 'absint'),
+                'status' => array('default' => '', 'sanitize_callback' => 'sanitize_text_field'),
+                'search' => array('default' => '', 'sanitize_callback' => 'sanitize_text_field'),
+            ),
+        ));
+
         register_rest_route(self::REST_NS, '/manager/customers', array(
             'methods' => WP_REST_Server::READABLE,
             'callback' => array(__CLASS__, 'manager_customers'),
@@ -331,6 +343,59 @@ final class MSS_Shared_API {
             unset($row['quote_json']);
         }
         unset($row);
+
+        return new WP_REST_Response(array(
+            'items' => $rows,
+            'pagination' => array(
+                'page' => $page,
+                'per_page' => $per_page,
+                'total' => $total,
+                'total_pages' => (int) ceil($total / $per_page),
+            ),
+        ), 200);
+    }
+
+    public static function manager_customer_requests($request) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'mrm_customer_requests';
+        $page = max(1, (int) $request->get_param('page'));
+        $per_page = min(50, max(1, (int) $request->get_param('per_page')));
+        $offset = ($page - 1) * $per_page;
+        $status = (string) $request->get_param('status');
+        $search = trim((string) $request->get_param('search'));
+
+        $where = array('1=1');
+        $values = array();
+        if ($status !== '') {
+            $where[] = 'status = %s';
+            $values[] = $status;
+        }
+        if ($search !== '') {
+            $like = '%' . $wpdb->esc_like($search) . '%';
+            $where[] = '(customer_name LIKE %s OR customer_phone LIKE %s OR device_type LIKE %s OR brand_model LIKE %s)';
+            $values[] = $like;
+            $values[] = $like;
+            $values[] = $like;
+            $values[] = $like;
+        }
+        $where_sql = implode(' AND ', $where);
+        $count_sql = "SELECT COUNT(*) FROM $table WHERE $where_sql";
+        $total = (int) $wpdb->get_var($values
+            ? $wpdb->prepare($count_sql, $values)
+            : $count_sql);
+
+        $select_sql = "SELECT id, customer_id, customer_name, customer_phone, device_type,
+            brand_model, kw_rating, serial_number, problem, status, created_at,
+            linked_job_id, job_number, cancellation_status
+            FROM $table WHERE $where_sql ORDER BY id DESC LIMIT %d OFFSET %d";
+        $query_values = $values;
+        $query_values[] = $per_page;
+        $query_values[] = $offset;
+        $rows = $wpdb->get_results($wpdb->prepare($select_sql, $query_values), ARRAY_A);
+
+        if (!is_array($rows)) {
+            return new WP_Error('mss_customer_requests_query_failed', 'Customer service requests read nahi ho sake.', array('status' => 500));
+        }
 
         return new WP_REST_Response(array(
             'items' => $rows,
