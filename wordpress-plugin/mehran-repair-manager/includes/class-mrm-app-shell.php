@@ -95,7 +95,8 @@ if (!class_exists('MRM_App_Shell', false)) {
             .mrm-workspace-brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;letter-spacing:.2px;margin-right:auto}
             .mrm-workspace-brand img{width:34px;height:34px;object-fit:contain;background:#fff;border-radius:9px;padding:3px}
             .mrm-workspace-nav a{color:#e7edf7;text-decoration:none;padding:9px 12px;border-radius:9px;font-size:13px;font-weight:650;transition:background .15s ease,color .15s ease}
-            .mrm-workspace-nav a:hover,.mrm-workspace-nav a.is-active{background:#d5a744;color:#101d36}\n            .mrm-workspace-nav .mrm-account{margin-left:auto;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07)}
+            .mrm-workspace-nav a:hover,.mrm-workspace-nav a.is-active{background:#d5a744;color:#101d36}
+            .mrm-workspace-nav .mrm-account{margin-left:auto;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07)}
             .mrm-app-page{max-width:1500px;margin:0 12px 30px 0}
             .mrm-app-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:26px 28px;background:linear-gradient(120deg,#101d36 0%,#1d3457 100%);color:#fff;border-radius:18px;margin:14px 0 22px;box-shadow:0 12px 28px rgba(16,29,54,.13)}
             .mrm-app-hero h1{color:#fff;font-size:25px;line-height:1.25;margin:0 0 7px;font-weight:800}
@@ -302,7 +303,7 @@ if (!class_exists('MRM_App_Shell', false)) {
             $nav = '';
             if (is_user_logged_in() && function_exists('mrm_can_manage_all_jobs') && mrm_can_manage_all_jobs()) {
                 foreach ($links as $link) {
-                    if (!current_user_can($link[2]) && !current_user_can('manage_options') && !current_user_can('manage_repair_jobs')) {
+                    if (!current_user_can($link[2]) && !current_user_can('manage_options')) {
                         continue;
                     }
                     $nav .= '<a href="' . esc_url(admin_url('admin.php?page=' . rawurlencode($link[0]))) . '">' . esc_html($link[1]) . '</a>';
