@@ -220,8 +220,10 @@ expect(str_contains($customerOverpayAttempt['body'], 'Allocation invoice outstan
 $customerOverpayRows = (int)$pdo->query("SELECT COUNT(*) FROM payment_allocations WHERE payment_id={$customerOverpayId}")->fetchColumn();
 expect($customerOverpayRows === 0, 'rejected customer over-allocation leaves no allocation row');
 
+$supplierPaymentPage = requestPage($base . '/accounting-parties.php', $cookie);
+expect($supplierPaymentPage['status'] === 200, 'party ledger page reloads before supplier payment');
 $supplierPayment = requestPage($base . '/accounting-parties.php', $cookie, [
-    '_csrf'=>csrf($customerAllocation['body']),'party_payment'=>'1','party_type'=>'supplier',
+    '_csrf'=>csrf($supplierPaymentPage['body']),'party_payment'=>'1','party_type'=>'supplier',
     'party_id'=>'s:'.$supplierId,'amount'=>'500','method'=>'Cash',
     'paid_on'=>$invoiceDate,'memo'=>'HTTP test supplier payment'
 ]);
