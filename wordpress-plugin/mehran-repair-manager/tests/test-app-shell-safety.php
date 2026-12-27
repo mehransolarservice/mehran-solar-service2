@@ -21,6 +21,10 @@ $checks = [
         strpos($source, 'Technician access will be enabled after assignment-level access controls are verified.') !== false,
     'module navigation does not inherit blanket Repair Manager access' =>
         strpos($source, "return current_user_can('manage_options') || current_user_can(\$capability);") !== false,
+    'frontend module links require their own capability' =>
+        strpos($source, "&& !current_user_can('manage_repair_jobs')") === false,
+    'workspace navigation CSS contains a real newline separator' =>
+        strpos($source, "}\\n            .mrm-workspace-nav .mrm-account") === false,
     'database table names use the active WordPress prefix' =>
         strpos($source, '$wpdb->prefix') !== false,
     'no table creation or migration is performed by the shell' =>
