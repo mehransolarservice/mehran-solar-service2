@@ -151,3 +151,14 @@ The standalone Manager's feature-branch `Website Data` tab now reads repair jobs
 The Android Staff tab similarly reads jobs and quotations after WordPress staff login, with the token stored in Android encrypted storage. Neither client has write access yet. Customer login/booking, job mutation, quote decisions, inventory and finance endpoints remain blocked pending ownership, validation and role-scope work.
 
 The Manager's PHP lint workflow passed after the shared records screen was added. The Android Dart static analysis passed; the release build for the new Staff screen is still running at the time of this update. These checks do not replace WordPress staging runtime tests.
+
+
+## Implementation milestone 5: customer service request read API
+
+Read-only inspection of the live Repair Manager plugin identified the existing `{wp_prefix}mrm_customer_requests` table. It stores customer equipment registration requests with customer_id, customer name/phone, device type, brand/model, capacity, serial number, problem, status, created/reviewed timestamps, linked job ID/number and cancellation fields. When a staff member approves a pending request in the existing plugin workflow, that workflow creates a new `mrm_jobs` record and links it to the request.
+
+Added read-only `GET /wp-json/mss/v1/manager/customer-requests` on the feature branch. It requires manager-level authorization, supports pagination (maximum 50), exact status filtering and search by customer name/phone/equipment/model. It returns selected request fields only and does not approve, reject, delete, or mutate any request.
+
+The Manager Website Data tab now displays service requests alongside repair jobs, quotations and customers. The Android Staff tab now has a third Requests section using the same API. Customer submission still depends on the existing website customer session and nonce; no mobile customer login or booking-write route has been opened. This avoids bypassing the existing customer ownership checks while their username-plus-mobile authentication model is being replaced with a stronger one.
+
+The technician safeguards remain restrictive: the inspected live plugin's current `mrm_jobs_scope_clause()` returns no SQL scope restriction, so the companion API continues to withhold manager-wide jobs/customer requests from technician accounts. Technician API access must wait for verified assignment-level authorization.
