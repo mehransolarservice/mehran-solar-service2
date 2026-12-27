@@ -8,6 +8,8 @@ on:
       - "web-app/*.php"
       - "web-app/**/*.php"
       - "scripts/check-manager-invariants.php"
+      - "scripts/check-accounting-schema.php"
+      - "web-app/migrations/**/*.sql"
       - ".github/workflows/php-lint.yml"
   pull_request:
     branches:
@@ -15,6 +17,8 @@ on:
     paths:
       - "web-app/**/*.php"
       - "scripts/check-manager-invariants.php"
+      - "scripts/check-accounting-schema.php"
+      - "web-app/migrations/**/*.sql"
       - ".github/workflows/php-lint.yml"
   workflow_dispatch:
 
@@ -36,5 +40,9 @@ jobs:
         run: php -l scripts/check-manager-invariants.php
       - name: Check manager security and quotation invariants
         run: php scripts/check-manager-invariants.php
+      - name: Lint accounting schema check
+        run: php -l scripts/check-accounting-schema.php
+      - name: Check accounting migration dependencies and invariants
+        run: php scripts/check-accounting-schema.php
 
 # Accounting workspace and manager source are linted before review.
