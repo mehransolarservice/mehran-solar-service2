@@ -1,7 +1,7 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
-define('MSS_THEME_VERSION', '1.0.0');
+define('MSS_THEME_VERSION', '1.0.1');
 
 function mss_theme_setup() {
     load_theme_textdomain('mehran-custom', get_template_directory() . '/languages');
@@ -36,6 +36,14 @@ add_filter('body_class','mss_theme_body_classes');
 function mss_theme_fallback_menu() {
     echo '<ul class="mss-nav-list">';
     foreach (array('Home'=>'/','About Us'=>'/about-us/','Services'=>'/services/','Solar Solutions'=>'/solar-system-installation-services/','Projects'=>'/projects/','Blog'=>'/blog/','Contact Us'=>'/contact-us/') as $label=>$path) {
+        printf('<li><a href="%s">%s</a></li>', esc_url(home_url($path)), esc_html($label));
+    }
+    echo '</ul>';
+}
+
+function mss_theme_fallback_footer_menu() {
+    echo '<ul class="mss-footer-links">';
+    foreach (array('Blog'=>'/blog/','Contact Us'=>'/contact-us/','Privacy Policy'=>'/privacy-policy/','Terms & Conditions'=>'/terms-and-conditions/') as $label=>$path) {
         printf('<li><a href="%s">%s</a></li>', esc_url(home_url($path)), esc_html($label));
     }
     echo '</ul>';
