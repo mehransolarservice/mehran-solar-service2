@@ -1,0 +1,114 @@
+name: PHP syntax and manager checks
+
+on:
+  push:
+    branches:
+      - approved-design-reference
+    paths:
+      - "web-app/*.php"
+      - "web-app/**/*.php"
+      - "scripts/check-manager-invariants.php"
+      - "scripts/check-accounting-schema.php"
+      - "scripts/check-mysql-migrations.php"
+      - "scripts/check-manager-http.php"
+      - "scripts/mysql-*-fixture.sql"
+      - "web-app/migrations/**/*.sql"
+      - ".github/workflows/php-lint.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "web-app/**/*.php"
+      - "scripts/check-manager-invariants.php"
+      - "scripts/check-accounting-schema.php"
+      - "scripts/check-manager-http.php"
+      - "web-app/migrations/**/*.sql"
+      - ".github/workflows/php-lint.yml"
+  workflow_dispatch:
+
+jobs:
+  php-checks:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo_mysql, curl
+      - name: Lint manager PHP entry point
+        run: php -l web-app/index.php
+      - name: Lint accounting workspace
+        run: php -l web-app/accounting.php
+      - name: Lint customer and supplier ledger workspace
+        run: php -l web-app/accounting-parties.php
+      - name: Lint invariant test script
+        run: php -l scripts/check-manager-invariants.php
+      - name: Check manager security and quotation invariants
+        run: php scripts/check-manager-invariants.php
+      - name: Lint accounting schema check
+        run: php -l scripts/check-accounting-schema.php
+      - name: Check accounting migration dependencies and invariants
+        run: php scripts/check-accounting-schema.php
+      - name: Install MySQL client
+        run: sudo apt-get update && sudo apt-get install -y mysql-client
+      - name: Prepare disposable migration databases
+        run: |
+          mysql -h "$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" -e "CREATE DATABASE mss_migration_fresh CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE mss_migration_legacy CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+          mysql -h "$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" mss_migration_fresh < scripts/mysql-migration-base-fixture.sql
+          mysql -h "$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" mss_migration_legacy < scripts/mysql-migration-base-fixture.sql
+          mysql -h "$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" mss_migration_legacy < scripts/mysql-runtime-accounting-fixture.sql
+      - name: Apply migrations to disposable fresh and legacy schemas
+        run: |
+          for db in mss_migration_fresh mss_migration_legacy; do
+            mysql -h "$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$db" < web-app/migrations/001_operational_foundation.sql
+            mysql -h "$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$db" < web-app/migrations/002_double_entry_accounting.sql
+            mysql -h "$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$db" < web-app/migrations/003_party_ledgers_and_purchases.sql
+          done
+      - name: Test migration schema and posted journal protections
+        run: php scripts/check-mysql-migrations.php
+      - name: Lint manager HTTP acceptance test
+        run: php -l scripts/check-manager-http.php
+      - name: Prepare disposable HTTP test database
+        run: mysql -h "$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" -e "CREATE DATABASE mss_http_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+      - name: Start PHP test server
+        run: |
+          php -S 127.0.0.1:8088 -t web-app > /tmp/mss-manager-php-server.log 2>&1 &
+          echo $! > /tmp/mss-manager-php-server.pid
+      - name: Exercise first-run setup over HTTP
+        env:
+          MYSQL_DATABASE: mss_http_test
+        run: php scripts/check-manager-http.php setup
+      - name: Apply migrations to HTTP test database
+        run: |
+          for migration in 001_operational_foundation.sql 002_double_entry_accounting.sql 003_party_ledgers_and_purchases.sql; do
+            mysql -h "$MYSQL_HOST" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" mss_http_test < "web-app/migrations/$migration"
+          done
+      - name: Test manager login, roles, job workflow and accounting over HTTP
+        env:
+          MYSQL_DATABASE: mss_http_test
+        run: php scripts/check-manager-http.php verify
+      - name: Stop PHP server and remove temporary credentials
+        if: always()
+        run: |
+          if [ -f /tmp/mss-manager-php-server.pid ]; then kill "$(cat /tmp/mss-manager-php-server.pid)" || true; fi
+          rm -f web-app/storage/config.php /tmp/mss-manager-http-owner.cookies /tmp/mss-manager-http-tech.cookies
+
+# Accounting workspace and manager source are linted before review.
