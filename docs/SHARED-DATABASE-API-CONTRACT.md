@@ -82,3 +82,10 @@ This changes the implementation approach:
 The plugin source inspected shows the `mrm_jobs` schema fields beginning with job number, customer name/phone/address, device type, brand/model, serial number, problem, status, charges, payment status, received/estimated dates, assignment and audit fields. This is not a complete schema mapping. Do not implement writes until the full live table definitions, customer identity model, quotation source, and staff capability mapping have been inspected.
 
 Safety: this discovery was read-only. No live plugin file, database row, database schema, or production configuration was changed.
+
+
+## Verified quotation schema
+
+A read-only inspection of the live Solar Calculator plugin source confirms that quotations are stored in the same WordPress database in `$wpdb->prefix . 'msc_quotes'`. The inspected schema includes: `id`, `created_at`, `quote_number`, `customer_name`, `phone`, `email`, `area`, `system_type`, `capacity_kw`, `estimated_total`, `quote_json`, `notes`, `status`, `admin_note`, and `status_updated`. The plugin assigns serials in the `MSS-00001` format based on existing IDs when blank.
+
+The API must preserve the complete `quote_json` payload and historical totals/rates; it must not recalculate or overwrite old quotations when current catalogue prices change. Customer ownership/authorization for quote reads and decisions still needs to be mapped before exposing these records through an API.
