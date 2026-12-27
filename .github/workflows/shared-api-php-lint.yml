@@ -1,0 +1,27 @@
+name: Shared API PHP lint
+
+on:
+  push:
+    branches:
+      - feature/shared-database-api
+    paths:
+      - 'wordpress-api/mehran-shared-api/**/*.php'
+      - '.github/workflows/shared-api-php-lint.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'wordpress-api/mehran-shared-api/**/*.php'
+      - '.github/workflows/shared-api-php-lint.yml'
+
+jobs:
+  php-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathai/setup-php@v2
+        with:
+          php-version: '8.2'
+      - name: Lint shared API plugin
+        run: find wordpress-api/mehran-shared-api -name '*.php' -print0 | xargs -0 -n1 php -l
