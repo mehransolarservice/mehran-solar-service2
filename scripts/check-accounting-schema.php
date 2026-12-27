@@ -21,13 +21,13 @@ $checks = [
     '001 creates stock movements' => str_contains($m1, 'CREATE TABLE IF NOT EXISTS stock_movements'),
     '002 creates customer and supplier journal dimensions' => str_contains($m2, 'customer_id INT NULL, supplier_id INT NULL'),
     '002 creates payment allocations' => str_contains($m2, 'CREATE TABLE IF NOT EXISTS payment_allocations'),
-    '003 declares 001 and 002 prerequisites' => str_contains($m3, 'migrations 001_operational_foundation.sql and 002_double_entry_accounting.sql'),
-    '003 links supplier to payments' => str_contains($m3, 'ADD COLUMN supplier_id INT NULL'),
-    '003 adds supplier purchase headers' => str_contains($m3, 'CREATE TABLE IF NOT EXISTS supplier_purchases'),
-    '003 snapshots purchase line quantities and costs' => str_contains($m3, 'CREATE TABLE IF NOT EXISTS supplier_purchase_items') && str_contains($m3, 'unit_cost DECIMAL(14,2)'),
-    '003 links received purchase items to unique stock movements' => str_contains($m3, 'ADD UNIQUE KEY uq_stock_purchase_item (purchase_item_id)'),
-    '003 documents allocation cap and transaction rules' => str_contains($m3, 'allocation totals <= payment amount'),
-    '003 documents no automatic legacy conversion' => str_contains($m3, 'Never auto-convert historical payments'),
+    '003 creates party dimensions safely for existing runtime tables' => str_contains($m3, 'ALTER TABLE journal_lines ADD COLUMN customer_id INT NULL') && str_contains($m3, 'ALTER TABLE journal_lines ADD COLUMN supplier_id INT NULL'),
+    '003 links supplier to payments' => str_contains($m3, 'ALTER TABLE payments ADD COLUMN supplier_id INT NULL'),
+    '003 creates customer invoices and line snapshots' => str_contains($m3, 'CREATE TABLE IF NOT EXISTS sales_invoices') && str_contains($m3, 'CREATE TABLE IF NOT EXISTS sales_invoice_items'),
+    '003 creates supplier bills and line snapshots' => str_contains($m3, 'CREATE TABLE IF NOT EXISTS supplier_bills') && str_contains($m3, 'CREATE TABLE IF NOT EXISTS supplier_bill_items'),
+    '003 links payment allocations to invoices and bills' => str_contains($m3, 'ADD COLUMN invoice_id BIGINT NULL') && str_contains($m3, 'ADD COLUMN supplier_bill_id BIGINT NULL'),
+    '003 documents balanced transaction and allocation rules' => str_contains($m3, 'enforce idempotency and') && str_contains($m3, 'balanced journals'),
+    '003 documents no automatic legacy conversion' => str_contains($m3, 'Do not rewrite legacy payments or opening balances.'),
 ];
 $failed = false;
 foreach ($checks as $label => $ok) {
