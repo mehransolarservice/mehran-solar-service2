@@ -34,7 +34,7 @@ if (!class_exists('MRM_App_Shell', false)) {
         }
 
         public static function register_workspace(): void {
-            if (!function_exists('mrm_can_access_jobs') || !mrm_can_access_jobs()) {
+            if (!function_exists('mrm_can_manage_all_jobs') || !mrm_can_manage_all_jobs()) {
                 return;
             }
 
@@ -131,11 +131,12 @@ if (!class_exists('MRM_App_Shell', false)) {
         }
 
         public static function render_workspace_nav(): void {
-            if (!self::is_workspace_screen() || !self::can('mrm_view_jobs')) {
+            if (!self::is_workspace_screen() || !function_exists('mrm_can_manage_all_jobs') || !mrm_can_manage_all_jobs()) {
                 return;
             }
 
             $items = [
+                ['mrm-app', 'Overview', 'mrm_view_jobs'],
                 ['mehran-repair', 'Jobs', 'mrm_view_jobs'],
                 ['mrm-add-job', 'New Job', 'mrm_edit_jobs'],
                 ['mrm-inventory', 'Inventory', 'mrm_manage_inventory'],
@@ -236,6 +237,7 @@ if (!class_exists('MRM_App_Shell', false)) {
 
         private static function cap_for_page(string $page): string {
             $map = [
+                'mrm-app' => 'mrm_view_jobs',
                 'mehran-repair' => 'mrm_view_jobs',
                 'mrm-add-job' => 'mrm_edit_jobs',
                 'mrm-inventory' => 'mrm_manage_inventory',
