@@ -276,6 +276,11 @@ if (!class_exists('MRM_App_Shell', false)) {
                 return '<div class="mrm-app-frontend">Repair Manager is not available. Please contact the administrator.</div>';
             }
 
+            // Do not expose the legacy technician screen until assignment scoping is fixed and tested.
+            if (is_user_logged_in() && (!function_exists('mrm_can_manage_all_jobs') || !mrm_can_manage_all_jobs())) {
+                return '<div class="mrm-app-frontend"><div class="mrm-app-frontend-body">This application screen is currently available to authorized managers only. Technician access will be enabled after assignment-level access controls are verified.</div></div>';
+            }
+
             $content = mrm_repair_manager_shortcode();
             $links = [
                 ['mehran-repair', 'Jobs', 'mrm_view_jobs'],
