@@ -1,18 +1,47 @@
 -- Migration 003: customer invoices, supplier bills and party-linked payment allocations.
 -- Apply only to a BACKUP / TEST COPY after migrations 001 and 002.
 -- This file is not executed automatically and has NOT been applied to Hostinger.
-ALTER TABLE journal_lines
-  ADD COLUMN customer_id INT NULL,
-  ADD COLUMN supplier_id INT NULL,
-  ADD INDEX idx_journal_line_customer_account (customer_id, account_id),
-  ADD INDEX idx_journal_line_supplier_account (supplier_id, account_id),
-  ADD CONSTRAINT fk_journal_line_customer_party FOREIGN KEY (customer_id) REFERENCES customers(id),
-  ADD CONSTRAINT fk_journal_line_supplier_party FOREIGN KEY (supplier_id) REFERENCES suppliers(id);
+-- The current PHP workspace may already have created these tables without party
+-- dimensions. Use metadata checks so the migration also works when Migration 002
+-- created the dimensions on a clean test database.
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD COLUMN customer_id INT NULL',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='journal_lines' AND column_name='customer_id');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD COLUMN supplier_id INT NULL',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='journal_lines' AND column_name='supplier_id');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE payments ADD COLUMN supplier_id INT NULL',
+ 'SELECT 1') FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='payments' AND column_name='supplier_id');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-ALTER TABLE payments
-  ADD COLUMN supplier_id INT NULL,
-  ADD INDEX idx_payments_supplier_date (supplier_id, paid_on),
-  ADD CONSTRAINT fk_payments_supplier_party FOREIGN KEY (supplier_id) REFERENCES suppliers(id);
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD INDEX idx_journal_line_customer_account (customer_id, account_id)',
+ 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='journal_lines' AND index_name='idx_journal_line_customer_account');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD INDEX idx_journal_line_supplier_account (supplier_id, account_id)',
+ 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='journal_lines' AND index_name='idx_journal_line_supplier_account');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE payments ADD INDEX idx_payments_supplier_date (supplier_id, paid_on)',
+ 'SELECT 1') FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='payments' AND index_name='idx_payments_supplier_date');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD CONSTRAINT fk_journal_line_customer_party FOREIGN KEY (customer_id) REFERENCES customers(id)',
+ 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='journal_lines' AND constraint_name='fk_journal_line_customer_party');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE journal_lines ADD CONSTRAINT fk_journal_line_supplier_party FOREIGN KEY (supplier_id) REFERENCES suppliers(id)',
+ 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='journal_lines' AND constraint_name='fk_journal_line_supplier_party');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl = (SELECT IF(COUNT(*)=0,
+ 'ALTER TABLE payments ADD CONSTRAINT fk_payments_supplier_party FOREIGN KEY (supplier_id) REFERENCES suppliers(id)',
+ 'SELECT 1') FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='payments' AND constraint_name='fk_payments_supplier_party');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 CREATE TABLE IF NOT EXISTS sales_invoices (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
