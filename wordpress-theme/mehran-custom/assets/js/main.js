@@ -22,7 +22,7 @@
       node.nodeValue.split(/(\s+)/).forEach(part=>{
         if(!part)return;
         if(/^\s+$/.test(part)){fragment.appendChild(document.createTextNode(part));return;}
-        const span=document.createElement('span');span.className='mss-word-reveal';span.style.setProperty('--mss-word-index',count++);span.textContent=part;fragment.appendChild(span);
+        const span=document.createElement('span');span.className='mss-word-reveal';span.style.setProperty('--mss-word-index',count);span.style.setProperty('--mss-word-delay',(180+count*65)+'ms');count++;span.textContent=part;fragment.appendChild(span);
       });
       node.parentNode.replaceChild(fragment,node);
     });
