@@ -40,3 +40,48 @@
 @keyframes mssImageSettle{from{transform:scale(1.07)}to{transform:scale(1)}}
 @keyframes mssBadgeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @media(prefers-reduced-motion:reduce){.mss-motion-ready .mss-reveal{opacity:1;transform:none;transition:none}.mss-front-page .mss-hero-copy>*,.mss-front-page .mss-hero-visual,.mss-front-page .mss-hero-photo img,.mss-front-page .mss-hero-small img,.mss-front-page .mss-hero-badge{animation:none!important}.mss-gallery img:hover{transform:none}}
+
+
+/* MSS Motion 2.0 — more expressive, layered movement */
+.mss-hero{isolation:isolate}
+.mss-hero:before{content:"";position:absolute;z-index:0;inset:-30% -15%;pointer-events:none;background:radial-gradient(ellipse at 68% 35%,rgba(48,151,221,.24),transparent 30%),radial-gradient(ellipse at 22% 78%,rgba(242,181,68,.12),transparent 28%);animation:mssAurora 13s ease-in-out infinite alternate}
+.mss-hero:after{animation:mssOrbit 22s linear infinite}
+.mss-hero-grid,.mss-hero-brands{position:relative;z-index:1}
+.mss-front-page .mss-hero-copy>*{animation:mssHeroRise 1s cubic-bezier(.16,1,.3,1) both}
+.mss-front-page .mss-hero-copy>*:nth-child(1){animation-delay:.12s}
+.mss-front-page .mss-hero-copy>*:nth-child(2){animation-delay:.28s}
+.mss-front-page .mss-hero-copy>*:nth-child(3){animation-delay:.44s}
+.mss-front-page .mss-hero-copy>*:nth-child(4){animation-delay:.6s}
+.mss-front-page .mss-hero-visual{animation:mssHeroVisual 1.35s cubic-bezier(.16,1,.3,1) .25s both}
+.mss-hero-photo{transform:translateZ(0)}
+.mss-hero-photo:before{content:"";position:absolute;z-index:2;top:-30%;left:-80%;width:45%;height:170%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent);transform:rotate(18deg);animation:mssPhotoSweep 6.5s ease-in-out 1.7s infinite}
+.mss-hero-photo img,.mss-hero-small img{will-change:transform}
+.mss-hero-small{animation:mssSmallFloat 6s ease-in-out 1.8s infinite}
+.mss-hero-badge{animation:mssBadgeFloat 4.2s ease-in-out 1.2s infinite}
+.mss-hero-brands b{display:inline-block;transition:transform .35s,color .35s,text-shadow .35s}
+.mss-hero-brands b:hover{transform:translateY(-5px) scale(1.08);color:var(--mss-gold);text-shadow:0 5px 20px rgba(242,181,68,.28)}
+.mss-motion-ready .mss-reveal{transition:opacity .95s cubic-bezier(.16,1,.3,1),transform .95s cubic-bezier(.16,1,.3,1),filter .95s cubic-bezier(.16,1,.3,1);filter:blur(5px)}
+.mss-motion-ready .mss-reveal.is-visible{filter:blur(0)}
+.mss-motion-ready .mss-reveal--left{transform:translate3d(-58px,18px,0) scale(.98)}
+.mss-motion-ready .mss-reveal--right{transform:translate3d(58px,18px,0) scale(.98)}
+.mss-motion-ready .mss-reveal--zoom{transform:translate3d(0,22px,0) scale(.91)}
+.mss-motion-ready .mss-reveal--left.is-visible,.mss-motion-ready .mss-reveal--right.is-visible,.mss-motion-ready .mss-reveal--zoom.is-visible{transform:translate3d(0,0,0) scale(1)}
+.mss-service-card,.mss-post-card{transform-style:preserve-3d;backface-visibility:hidden}
+.mss-service-card:after,.mss-post-card:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.7) 48%,transparent 72%);transform:translateX(-120%);transition:opacity .25s}
+.mss-service-card:hover:after,.mss-post-card:hover:after{opacity:1;animation:mssCardShine .85s ease}
+.mss-service-card:hover,.mss-post-card:hover{box-shadow:0 26px 65px rgba(7,27,53,.16);border-color:rgba(18,100,163,.3)}
+.mss-service-image img,.mss-gallery img{will-change:transform}
+.mss-section-heading h2{position:relative}
+.mss-motion-ready .mss-section-heading h2:after{content:"";display:block;width:0;height:3px;margin:13px auto 0;border-radius:3px;background:linear-gradient(90deg,var(--mss-blue),var(--mss-gold));transition:width 1s cubic-bezier(.16,1,.3,1) .25s}
+.mss-motion-ready .mss-section-heading.is-visible h2:after{width:76px}
+.mss-final-cta{position:relative;overflow:hidden}
+.mss-final-cta:after{content:"";position:absolute;top:-100%;left:-30%;width:35%;height:300%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);transform:rotate(22deg);animation:mssCtaSweep 8s ease-in-out infinite}
+.mss-final-cta .mss-container{position:relative;z-index:1}
+@keyframes mssAurora{0%{transform:translate3d(-2%,1%,0) scale(1)}100%{transform:translate3d(3%,-2%,0) scale(1.12)}}
+@keyframes mssOrbit{to{transform:rotate(360deg)}}
+@keyframes mssPhotoSweep{0%,58%{left:-80%}82%,100%{left:150%}}
+@keyframes mssSmallFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-9px) rotate(.6deg)}}
+@keyframes mssCardShine{to{transform:translateX(120%)}}
+@keyframes mssCtaSweep{0%,60%{left:-45%}100%{left:140%}}
+@media(max-width:800px){.mss-motion-ready .mss-reveal--left{transform:translate3d(-28px,18px,0)}.mss-motion-ready .mss-reveal--right{transform:translate3d(28px,18px,0)}.mss-hero-photo:before{display:none}}
+@media(prefers-reduced-motion:reduce){.mss-hero:before,.mss-hero:after,.mss-hero-photo:before,.mss-hero-small,.mss-final-cta:after{animation:none!important}.mss-motion-ready .mss-reveal{filter:none!important}.mss-motion-ready .mss-reveal--left,.mss-motion-ready .mss-reveal--right,.mss-motion-ready .mss-reveal--zoom{transform:none!important}}
