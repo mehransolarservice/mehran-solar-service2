@@ -43,3 +43,6 @@ jobs:
           grep -q 'prefers-reduced-motion' wordpress-theme/mehran-custom/assets/css/main.css
           grep -q ':focus-visible' wordpress-theme/mehran-custom/assets/css/main.css
           grep -q "event.key === 'Escape'" wordpress-theme/mehran-custom/assets/js/main.js
+          grep -q 'IntersectionObserver' wordpress-theme/mehran-custom/assets/js/main.js
+          grep -q 'mss-reveal.is-visible' wordpress-theme/mehran-custom/assets/css/main.css
+          grep -q 'prefers-reduced-motion' wordpress-theme/mehran-custom/assets/css/main.css
