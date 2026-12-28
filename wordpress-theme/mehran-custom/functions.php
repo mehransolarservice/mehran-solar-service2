@@ -1,7 +1,7 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
-define('MSS_THEME_VERSION', '1.0.6');
+define('MSS_THEME_VERSION', '1.0.7');
 
 function mss_theme_setup() {
     load_theme_textdomain('mehran-custom', get_template_directory() . '/languages');
