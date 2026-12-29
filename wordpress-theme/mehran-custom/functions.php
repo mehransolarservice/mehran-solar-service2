@@ -43,7 +43,7 @@ function mss_theme_fallback_menu() {
 
 function mss_theme_fallback_footer_menu() {
     echo '<ul class="mss-footer-links">';
-    foreach (array('Blog'=>'/blog/','Contact Us'=>'/contact-us/','Privacy Policy'=>'/privacy-policy/','Terms & Conditions'=>'/terms-and-conditions/') as $label=>$path) {
+    foreach (array('Blog'=>'/blog/','Contact Us'=>'/contact-us/','Privacy Policy'=>'/privacy-policy/','Terms & Conditions'=>'/terms-conditions/') as $label=>$path) {
         printf('<li><a href="%s">%s</a></li>', esc_url(home_url($path)), esc_html($label));
     }
     echo '</ul>';
