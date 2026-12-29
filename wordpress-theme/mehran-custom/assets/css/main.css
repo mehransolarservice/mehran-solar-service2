@@ -175,3 +175,22 @@ body:before{content:"";position:fixed;z-index:9999;top:0;left:0;width:100%;heigh
  .mss-motion-ready .mss-reveal,.mss-motion-ready .mss-service-card.mss-reveal{opacity:1;filter:none;transform:none;transition:none}
  .mss-hero-photo img,.mss-hero-small{animation:none!important;transform:none}
 }
+
+.mss-word-reveal{animation-delay:var(--mss-word-delay,180ms)}
+/* MSS responsive polish 1.0.8 */
+@media(max-width:520px){
+ .mss-topline .mss-container{align-items:center;gap:8px;padding:8px 0}
+ .mss-topline .mss-container>span{flex:1 1 auto;min-width:0;max-width:none;line-height:1.35}
+ .mss-topline .mss-container>a{flex:0 0 auto;font-size:9px;letter-spacing:-.02em}
+ .mss-header-inner{gap:10px}
+ .mss-brand{min-width:0;gap:8px}
+ .mss-brand-copy{min-width:0}
+ .mss-brand-copy strong{font-size:12px;white-space:nowrap}
+ .mss-brand-copy small{font-size:7px;letter-spacing:.08em}
+ .custom-logo{max-width:min(52vw,190px);max-height:48px}
+ .mss-nav{max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
+}
+@media(min-width:521px) and (max-width:800px){
+ .mss-topline .mss-container>span{max-width:none;flex:1}
+ .mss-topline .mss-container>a{white-space:nowrap}
+}
