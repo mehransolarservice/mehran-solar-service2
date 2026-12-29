@@ -5,7 +5,7 @@
     <div><h2>Contact</h2><p>Naseem Nagar Road, Sheedi Goth,<br>Phase-2 Block-B, Qasimabad,<br>Hyderabad, Sindh</p><p><a href="tel:+923029533395">0302-9533395</a><br><a href="https://wa.me/923029533395">WhatsApp us</a></p></div>
     <div><h2>Working Hours</h2><p>Mon–Thu: 9:00 AM – 11:00 PM<br>Friday: 3:00 PM – 11:00 PM<br>Sat–Sun: 9:00 AM – 11:00 PM</p></div>
   </div>
-  <div class="mss-footer-bottom"><div class="mss-container"><span>© <?php echo esc_html(wp_date('Y')); ?> Mehran Solar Service And Inverter Repairing Center.</span><span><a href="<?php echo esc_url(home_url('/privacy-policy/')); ?>">Privacy Policy</a> · <a href="<?php echo esc_url(home_url('/terms-and-conditions/')); ?>">Terms</a></span></div></div>
+  <div class="mss-footer-bottom"><div class="mss-container"><span>© <?php echo esc_html(wp_date('Y')); ?> Mehran Solar Service And Inverter Repairing Center.</span><span><a href="<?php echo esc_url(home_url('/privacy-policy/')); ?>">Privacy Policy</a> · <a href="<?php echo esc_url(home_url('/terms-conditions/')); ?>">Terms</a></span></div></div>
 </footer>
 <?php wp_footer(); ?>
 </body></html>
